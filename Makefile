@@ -1,0 +1,6 @@
+# Makefile for the Network standby
+
+ccflags-y := -I$(obj) -I$(obj)/.. -I$(obj)/../..
+
+obj-m += driver/
+obj ?= .
