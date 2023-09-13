@@ -252,6 +252,28 @@ void netstandby_exit_completion_event(void *app_data, struct netstandby_event_co
 }
 
 /*
+ * netstandby_deinit_msg_send()
+ */
+enum netstandby_ret netstandby_deinit_msg_send(struct netstandby_nl_msg *nl_msg)
+{
+	struct netstandby_gbl_ctx *gbl_ctx = &gbl_netstandby_ctx;
+	struct netstandby_system_info *info;
+
+	info = &gbl_ctx->info[NETSTANDBY_SUBSYSTEM_TYPE_NSS];
+
+	if (!info->nl_sock) {
+		netstandby_warn(KERN_ERR "Sock is not present\n");
+		return NETSTANDBY_RET_SOCK_FAIL;
+	}
+
+	netlink_kernel_release(info->nl_sock);
+	info->nl_sock = NULL;
+
+	nl_msg->ret = NETSTANDBY_RET_SUCCESS;
+	return NETSTANDBY_RET_SUCCESS;
+}
+
+/*
  * netstandby_init_msg_send()
  */
 enum netstandby_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg)

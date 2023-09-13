@@ -51,7 +51,8 @@ enum netstandby_nl_msg_type {
 	NETSTANDBY_NL_ENTER_MSG,	/**< Standby enter message */
 	NETSTANDBY_NL_EXIT_MSG,		/**< Standby exit message */
 	NETSTANDBY_NL_STATUS_MSG,	/**< Standby system stats and interface status */
-	NETSTANDBY_MAX_MSG,		/**< Standby exit message */
+	NETSTANDBY_NL_STOP_MSG,		/**< Standby system stop message */
+	NETSTANDBY_NL_MAX_MSG,		/**< Standby max message */
 };
 
 /**
@@ -83,6 +84,8 @@ enum netstandby_nl_event_type {
 	NETSTANDBY_NL_CLI_EVENT_ENTER = 0,			/**< Enter Event type */
 	NETSTANDBY_NL_CLI_EVENT_EXIT,			/**< Exit Event type */
 	NETSTANDBY_NL_KERNEL_EVENT,			/**< Event from Kernel to Userspace */
+	NETSTANDBY_NL_CLI_EVENT_STATUS_REQUEST,		/**< Request for system status */
+	NETSTANDBY_NL_CLI_EVENT_STATUS_RESPONSE,	/**< Response for the status request */
 };
 
 /*
@@ -98,6 +101,47 @@ struct netstandby_nl_msg {
 };
 
 /*
+ * netstandby_nl_system_state
+ */
+enum netstandby_nl_system_state {
+	NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS = 1,        /**< netstandby system enter in progress */
+	NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE,               /**< netstandby system in enter complete state */
+	NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS,             /**< netstandby system exit in progress */
+	NETSTANDBY_NL_SYSTEM_TRIGGER_IN_PROGRESS,          /**< netstandby system handling trigger from SS */
+	NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE,                /**< netstandby system in exit complete state */
+	NETSTANDBY_NL_SYSTEM_MAX,
+};
+
+/*
+ * netstandby_nl_avg_time
+ */
+struct netstandby_nl_avg_time_and_status {
+	int num_enter;                          /**< Number of times system entered netstandby mode */
+	int num_exit;                           /**< Number of times system exited netstandby mode */
+	unsigned long avg_enter_time;           /**< Average enter time */
+	unsigned long avg_exit_time;            /**< Average exit time */
+	enum netstandby_nl_system_state state;     /**< State of the daemon */
+};
+
+/*
+ * netstandby_avg_time_subsystem
+ */
+struct netstandby_nl_avg_time_subsystem {
+	struct netstandby_nl_avg_time_and_status wifi_system;	/**< Stats structure for wifi SS */
+	struct netstandby_nl_avg_time_and_status nss_system;	/**< Stats structure for NSS SS */
+	struct netstandby_nl_avg_time_and_status bsp_system;	/**< Stats structure for BSP SS */
+};
+
+/*
+ * netstandby_status
+ */
+struct netstandby_nl_status_info {
+	struct netstandby_nl_avg_time_and_status netstandby_system;        /**< Status at system level */
+	struct netstandby_nl_avg_time_subsystem netstandby_subsystem;      /**< Status at sub system level */
+	pid_t status_process_pid;	/** < PID of the process which requested the status */
+};
+
+/*
  * netstandby_nl_msg_info
  *	common message information
  */
@@ -106,6 +150,7 @@ struct netstandby_nl_msg_info {
 	union {
 		struct netstandby_rule rule;		/**< Rule structure to be used from CLI to daemon */
 		struct netstandby_nl_event_param param;	/**< Param structure to be passed from kernel to daemon */
+		struct netstandby_nl_status_info netstandby_status; /**< Status structure at daemon level */
 	} ns_msg;
 };
 
@@ -285,5 +330,3 @@ static inline void netstandby_nl_rule_init(struct netstandby_nl_msg *msg, enum n
 	netstandby_nl_cmn_init_cmd(&msg->cm, sizeof(struct netstandby_nl_msg), type);
 }
 #endif /* __NETSTANDBY_NL_CMN_IF_H */
-
-
