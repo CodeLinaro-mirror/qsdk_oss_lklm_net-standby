@@ -53,6 +53,7 @@
 static int netstandby_nl_ops_init_rule(struct sk_buff *skb, struct genl_info *info);
 static int netstandby_nl_ops_standby_enter_rule(struct sk_buff *skb, struct genl_info *info);
 static int netstandby_nl_ops_standby_exit_rule(struct sk_buff *skb, struct genl_info *info);
+static int netstandby_nl_ops_standby_stop_rule(struct sk_buff *skb, struct genl_info *info);
 
 /*
  * operation table called by the generic netlink layer based on the command
@@ -61,6 +62,7 @@ static struct genl_ops netstandby_nl_user_ops[] = {
 	{.cmd = NETSTANDBY_NL_INIT_MSG, .doit = netstandby_nl_ops_init_rule,},			/* rule init */
 	{.cmd = NETSTANDBY_NL_ENTER_MSG, .doit = netstandby_nl_ops_standby_enter_rule,},	/* rule enter */
 	{.cmd = NETSTANDBY_NL_EXIT_MSG, .doit = netstandby_nl_ops_standby_exit_rule,},		/* rule exit */
+	{.cmd = NETSTANDBY_NL_STOP_MSG, .doit = netstandby_nl_ops_standby_stop_rule,},             /* rule stop */
 };
 
 /*
@@ -73,7 +75,7 @@ static struct genl_family netstandby_nl_family = {
 	.name = NETSTANDBY_NL_FAMILY,			/* family name string */
 	.hdrsize = sizeof(struct netstandby_nl_msg),	/* Netstandby NETLINK rule */
 	.version = NETSTANDBY_NL_VER,				/* Set it to NSS_PPENL_VER version */
-	.maxattr = NETSTANDBY_MAX_MSG,		/* maximum commands supported */
+	.maxattr = NETSTANDBY_NL_MAX_MSG,		/* maximum commands supported */
 	.netnsok = true,
 	.pre_doit = NULL,
 	.post_doit = NULL,
@@ -86,6 +88,60 @@ static struct genl_family netstandby_nl_family = {
 /*
  * TODO: Cleanup to create a common function for common code in init, enter and exit api
  */
+
+/*
+ * netstandby_nl_ops_stop_rule
+ */
+static int netstandby_nl_ops_standby_stop_rule(struct sk_buff *skb, struct genl_info *info)
+{
+	struct netstandby_nl_msg *nl_user_rule;
+	struct netstandby_nl_cmn *nl_cm;
+	struct sk_buff *resp;
+	uint32_t pid;
+	int error = 0, ret;
+
+	/*
+	 * extract the message payload
+	 */
+	nl_cm = netstandby_nl_cmn_get_msg(&netstandby_nl_family, info, NETSTANDBY_NL_STOP_MSG);
+	if (!nl_cm) {
+		netstandby_warn("unable to extract rule stop data\n");
+		return -EINVAL;
+	}
+
+	/*
+	 * Message validation required before accepting the configuration
+	 */
+	nl_user_rule = container_of(nl_cm, struct netstandby_nl_msg, cm);
+	pid = nl_cm->pid;
+	netstandby_info("%s: pid: %d\n", __func__, pid);
+
+	/*
+	 * copy the NL message for response
+	 * TODO:: return response in error cases
+	 */
+	resp = netstandby_nl_cmn_copy_msg(skb);
+	if (!resp) {
+		netstandby_warn("%d:unable to save response data from NL buffer\n", pid);
+		error = -ENOMEM;
+		return error;
+	}
+
+	if (netstandby_deinit_msg_send(nl_user_rule) != NETSTANDBY_RET_SUCCESS) {
+		netstandby_warn("unable to send stop message\n");
+		return -EINVAL;
+	}
+
+	ret = nl_user_rule->ret;
+
+	/*
+	 * Send the response code to user application
+	 */
+	nl_user_rule = netstandby_nl_cmn_get_data(resp);
+	nl_user_rule->ret = ret;
+	netstandby_nl_cmn_ucast_resp(resp);
+	return 0;
+}
 
 /*
  * netstandby_nl_ops_init_rule()
@@ -104,7 +160,7 @@ static int netstandby_nl_ops_init_rule(struct sk_buff *skb, struct genl_info *in
 	 */
 	nl_cm = netstandby_nl_cmn_get_msg(&netstandby_nl_family, info, NETSTANDBY_NL_INIT_MSG);
 	if (!nl_cm) {
-		netstandby_info("unable to extract rule init data\n");
+		netstandby_warn("unable to extract rule init data\n");
 		return -EINVAL;
 	}
 
@@ -121,7 +177,7 @@ static int netstandby_nl_ops_init_rule(struct sk_buff *skb, struct genl_info *in
 	 */
 	resp = netstandby_nl_cmn_copy_msg(skb);
 	if (!resp) {
-		netstandby_info("%d:unable to save response data from NL buffer\n", pid);
+		netstandby_warn("%d:unable to save response data from NL buffer\n", pid);
 		error = -ENOMEM;
 		return error;
 	}

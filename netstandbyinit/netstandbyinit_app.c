@@ -30,15 +30,15 @@ static int netstandbyinit_app_stop(struct netstandbyinit_param *param, struct ne
  * Added for populating the table and will not be used by the user
  * TODO: Need to explore whether this can be removed
  */
-static struct netstandbyinit_param option_params[NETSTANDBYINIT_APP_PARAM_OPTION_MAX] = {
-	NETSTANDBYINIT_PARAM_INIT(NETSTANDBYINIT_APP_PARAM_OPTION, "option="),
+static struct netstandbyinit_param stop_params[NETSTANDBYINIT_APP_STOP_MAX] = {
+	NETSTANDBYINIT_PARAM_INIT(NETSTANDBYINIT_APP_STOP_FORCE, "override_stop="),
 };
 
 /*
  * netstandbyinit start params
  */
-static struct netstandbyinit_param start_params[NETSTANDBYINIT_START_MAX] = {
-	NETSTANDBYINIT_PARAM_INIT(NETSTANDBYINIT_START_EVENT_CB, "event_cb_mode="),
+static struct netstandbyinit_param start_params[NETSTANDBYINIT_APP_START_MAX] = {
+	NETSTANDBYINIT_PARAM_INIT(NETSTANDBYINIT_APP_START_EVENT_CB, "event_cb_mode="),
 };
 
 /*
@@ -46,14 +46,14 @@ static struct netstandbyinit_param start_params[NETSTANDBYINIT_START_MAX] = {
  */
 struct netstandbyinit_param netstandbyinit_app_params[NETSTANDBYINIT_APP_CMD_MAX] = {
 	NETSTANDBYINIT_PARAMLIST_INIT("cmd=start", start_params, netstandbyinit_app_start),
-	NETSTANDBYINIT_PARAMLIST_INIT("cmd=stop", option_params, netstandbyinit_app_stop),
+	NETSTANDBYINIT_PARAMLIST_INIT("cmd=stop", stop_params, netstandbyinit_app_stop),
 };
 
 /*
  * netstandbyinit_call_back
  *      Call back registered in the library
  */
-void netstandbyinit_callback(enum netstandby_system_state status)
+void netstandbyinit_callback(enum netstandby_nl_system_state status)
 {
         netstandbyinit_log_info("System entered %d state\n", status);
 }
@@ -64,7 +64,30 @@ void netstandbyinit_callback(enum netstandby_system_state status)
  */
 static int netstandbyinit_app_stop(struct netstandbyinit_param *param, struct netstandbyinit_param_in *match)
 {
-	netstandby_stop();
+	int ret;
+	bool override_stop = false;
+	int error;
+	struct netstandbyinit_param *sub_params;
+
+	error = netstandbyinit_param_iter_tbl(param, match);
+
+	sub_params = &param->sub_params[NETSTANDBYINIT_APP_STOP_FORCE];
+
+	if (sub_params->valid == true) {
+		error = netstandbyinit_param_get_bool(sub_params->data, &override_stop);
+		if (error < 0) {
+			netstandbyinit_log_error("Failed to get the param\n");
+			return 0;
+		}
+	}
+
+	netstandbyinit_log_info("Override flag is %d\n", override_stop);
+	ret = netstandby_stop(override_stop);
+
+	if (ret != 0) {
+		netstandbyinit_log_error("Stopping the daemon is failed\n");
+	}
+
 	return 0;
 }
 
@@ -80,7 +103,7 @@ static int netstandbyinit_app_start(struct netstandbyinit_param *param, struct n
 
 	error = netstandbyinit_param_iter_tbl(param, match);
 
-	sub_params = &param->sub_params[NETSTANDBYINIT_START_EVENT_CB];
+	sub_params = &param->sub_params[NETSTANDBYINIT_APP_START_EVENT_CB];
 	if (sub_params->valid == true) {
 		error = netstandbyinit_param_get_bool(sub_params->data, &event_callback);
 		if (error < 0) {

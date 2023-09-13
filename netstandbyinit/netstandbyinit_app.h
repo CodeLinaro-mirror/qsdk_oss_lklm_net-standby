@@ -19,19 +19,19 @@
 #define NETSTANDBYINIT_APP_HDR_VERSION 4
 
 /*
- * netstandbyinit option params
+ * netstandbyinit stop params
  */
-enum netstandbyinit_app_option_params {
-	NETSTANDBYINIT_APP_PARAM_OPTION = 0,
-	NETSTANDBYINIT_APP_PARAM_OPTION_MAX
+enum netstandbyinit_app_stop_params {
+	NETSTANDBYINIT_APP_STOP_FORCE = 0,	/* Override flag for stopping the daemon */
+	NETSTANDBYINIT_APP_STOP_MAX
 };
 
 /*
  * netstandbyinit starts params
  */
 enum netstandbyinit_app_start_params {
-	NETSTANDBYINIT_START_EVENT_CB = 0,
-	NETSTANDBYINIT_START_MAX
+	NETSTANDBYINIT_APP_START_EVENT_CB = 0,	/* Callback config in damemon */
+	NETSTANDBYINIT_APP_START_MAX
 };
 
 /*
