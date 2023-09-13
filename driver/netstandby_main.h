@@ -86,6 +86,7 @@ struct netstandby_system_info {
 	 * Socket information for event completion/exit completion/trigger completion
 	 */
 	int acl_id;
+	bool is_acl_valid;
 	struct sock *nl_sock;
 	pid_t pid;
 	netstandby_ptr_t sock_data;

@@ -20,6 +20,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/netstandby.h>
 #include <linux/module.h>
 #include <linux/netlink.h>
 
@@ -57,4 +58,3 @@ module_exit(netstandby_module_exit);
 
 MODULE_DESCRIPTION("Network Standby Kernel Module");
 MODULE_LICENSE("Dual BSD/GPLv2");
-
