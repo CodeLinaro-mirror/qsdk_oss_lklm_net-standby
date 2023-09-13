@@ -20,6 +20,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/netstandby.h>
 #include <linux/module.h>
 #include <linux/types.h>
 #include <linux/if.h>

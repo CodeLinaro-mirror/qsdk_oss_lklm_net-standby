@@ -20,6 +20,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/netstandby.h>
 #include <linux/module.h>
 #include <linux/types.h>
 #include <linux/version.h>
@@ -377,6 +378,7 @@ enum netstandby_ret netstandby_enter_msg_send(struct netstandby_rule *rule)
 
 	if (rule->type == NETSTANDBY_SUBSYSTEM_TYPE_NSS) {
 		info = &gbl_ctx->info[rule->type];
+		info->is_acl_valid = false;
 
 		/*
 		 * For Miami Manhattan, we need to pass the user passed ID
@@ -450,7 +452,9 @@ enum netstandby_ret netstandby_exit_msg_send(struct netstandby_rule *rule)
 			/*
 			 * Remove the wake up trigger if configured on the ethernet interface
 			 */
-			netstandby_acl_rule_destroy(info->acl_id);
+			if (info->is_acl_valid) {
+				netstandby_acl_rule_destroy(info->acl_id);
+			}
 		}
 
 		if (info->init_info.exit_cb(info->init_info.app_data, &exit_info)) {

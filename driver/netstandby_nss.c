@@ -16,6 +16,7 @@
 
 #include <linux/if.h>
 #include <linux/kernel.h>
+#include <linux/netstandby.h>
 #include <linux/module.h>
 #include <linux/netlink.h>
 #include <linux/of.h>
@@ -186,6 +187,7 @@ enum netstandby_status netstandby_acl_rule_create(struct netstandby_exit_trigger
 	}
 
 	info->acl_id = rule.rule_id;
-	printk("info->acl_id: %d\n", info->acl_id);
+	info->is_acl_valid = true;
+
 	return NETSTANDBY_SUCCESS;
 }

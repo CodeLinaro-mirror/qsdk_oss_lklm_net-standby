@@ -16,6 +16,7 @@
 
 #include <linux/if.h>
 #include <linux/kernel.h>
+#include <linux/netstandby.h>
 #include <linux/module.h>
 #include <linux/netlink.h>
 #include <linux/of.h>
