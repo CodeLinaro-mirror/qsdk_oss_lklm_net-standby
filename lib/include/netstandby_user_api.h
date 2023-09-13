@@ -29,6 +29,7 @@
 #include <linux/in.h>
 #include <netstandby_nl_if.h>
 #include <pthread.h>
+#include <sys/time.h>
 
 #define NETSTANDBY_NSS_ENTER_COMPLETE 0x1
 #define NETSTANDBY_WIFI_ENTER_COMPLETE 0x2
@@ -36,55 +37,45 @@
 #define NETSTANDBY_ENTER_COMPLETE (NETSTANDBY_NSS_ENTER_COMPLETE | \
 					NETSTANDBY_WIFI_ENTER_COMPLETE |  NETSTANDBY_BSP_ENTER_COMPLETE)
 
-#define NETSTANDBY_NSS_EXIT_COMPLETE 0x8
-#define NETSTANDBY_WIFI_EXIT_COMPLETE 0x10
-#define NETSTANDBY_BSP_EXIT_COMPLETE 0x20
+#define NETSTANDBY_NSS_EXIT_COMPLETE 0x1
+#define NETSTANDBY_WIFI_EXIT_COMPLETE 0x2
+#define NETSTANDBY_BSP_EXIT_COMPLETE 0x4
 #define NETSTANDBY_EXIT_COMPLETE (NETSTANDBY_NSS_EXIT_COMPLETE | \
 					NETSTANDBY_WIFI_EXIT_COMPLETE |  NETSTANDBY_BSP_EXIT_COMPLETE)
 
-/*
- * netstandby_system_state
- */
-enum netstandby_system_state {
-	NETSTANDBY_SYSTEM_ENTER_IN_PROGRESS = 5,
-	NETSTANDBY_SYSTEM_ENTER_COMPLETE,
-	NETSTANDBY_SYSTEM_EXIT_IN_PROGRESS,
-	NETSTANDBY_SYSTEM_EXIT_COMPLETE,
-	NETSTANDBY_SYSTEM_TRIGGER_IN_PROGRESS,
-};
 
 /*
- * netstandby_subsystem_state
+ * netstandby_system_time_stamps
  */
-enum netstandby_subsystem_state {
-	NETSTANDBY_SUBSYSTEM_ENTER_IN_PROGRESS = 5,
-	NETSTANDBY_SUBSYSTEM_ENTER_COMPLETE,
-	NETSTANDBY_SUBSYSTEM_EXIT_IN_PROGRESS,
-	NETSTANDBY_SUBSYSTEM_EXIT_COMPLETE,
+struct netstandby_system_time_stamps {
+	struct timeval enter_start;	/* Time structure to save the time stamp at the start of enter */
+	struct timeval enter_done;	/* Time structure to save the time stamp after enter done */
+	struct timeval exit_start;	/* Time structure to save the time stamp at the start of exit */
+	struct timeval exit_done;	/* Time structure to save the time stamp after exit done */
 };
 
 /*
  * netstandby_all_subsystem_state
  */
 struct netstandby_all_subsystem_states {
-	enum netstandby_subsystem_state wifi_state;
-	enum netstandby_subsystem_state nss_state;
-	enum netstandby_subsystem_state bsp_state;
+	struct netstandby_system_time_stamps wifi_system_ts;	/* Strcture to compute avg enter & exit time at wifi level */
+	struct netstandby_system_time_stamps nss_system_ts;	/* Strcture to compute avg enter & exit time at NSS level */
+	struct netstandby_system_time_stamps bsp_system_ts;	/* Strcture to compute avg enter & exit time at BSP level */
 };
 
-typedef void (*netstandby_cb_t)(enum netstandby_system_state status);
+typedef void (*netstandby_cb_t)(enum netstandby_nl_system_state status);
 
 /*
  * User global context
  */
 struct netstandby_daemon_state_machine {
-	netstandby_cb_t call_back;
+	netstandby_cb_t call_back;	/* Call back registered by the user */
 	pthread_mutex_t		lock;   /* Lock */
-	uint32_t flags;
-	int num_entry;
-	int num_exit;
-	struct netstandby_all_subsystem_states subsystem_state;
-	enum netstandby_system_state daemon_system_state;
+	uint8_t enter_flags;		/* Flags to track enter state at SS level */
+	uint8_t exit_flags;		/* Flags to track exit state at SS level */
+	struct netstandby_all_subsystem_states subsystem;	/* Tracks the time stamps at SS level */
+	struct netstandby_system_time_stamps netstandby_daemon_ts;	/* Tracks the time stamp at daemon level */
+	struct netstandby_nl_status_info netstandby_daemon_status;		/* Structure containing the status of all SS */
 };
 
 /**
@@ -132,7 +123,7 @@ int netstandby_exit();
  * @return
  * netstandby_user_standby_status
  */
-int netstandby_read_status();
+int netstandby_read_status(struct netstandby_nl_status_info *daemon_status_info);
 
 /*
  * Stop the netstandby daemon
@@ -140,7 +131,7 @@ int netstandby_read_status();
  * @return
  * None
  */
-int netstandby_stop();
+int netstandby_stop(bool override_stop);
 
 /** @} *//* end_addtogroup netstandby_nl_functions */
 

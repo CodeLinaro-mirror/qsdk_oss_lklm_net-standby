@@ -111,4 +111,5 @@ void netstandby_trigger_work(struct work_struct *work);
 enum netstandby_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg);
 enum netstandby_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_msg);
 enum netstandby_ret netstandby_exit_msg_send(struct netstandby_nl_msg *nl_msg);
+enum netstandby_ret netstandby_deinit_msg_send(struct netstandby_nl_msg *nl_msg);
 #endif
