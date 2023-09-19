@@ -283,44 +283,42 @@ enum netstandby_ret netstandby_init_msg_send(struct netstandby_rule *rule)
 			status = nss_dp_get_and_register_cb(&info->init_info);
 			if (status < 0) {
 				netstandby_warn("NSS network callback register callback failed\n");
-		//		return NETSTANDBY_INIT_MSG_RET_FAIL;
+				return NETSTANDBY_INIT_MSG_RET_FAIL;
 			}
 
 			break;
 
 		case NETSTANDBY_IFACE_TYPE_WIFI:
 			info = &gbl_ctx->info[NETSTANDBY_SUBSYSTEM_TYPE_WIFI];
-			info->init_info.enter_cmp_cb = NULL;
-			info->init_info.exit_cmp_cb = NULL;
+			info->init_info.enter_cmp_cb = netstandby_enter_completion_event;
+			info->init_info.exit_cmp_cb = netstandby_exit_completion_event;
 			info->init_info.trigger_cb = netstandby_trigger_completion_event;
 			info->type = NETSTANDBY_IFACE_TYPE_WIFI;
 			info->nl_sock = nl_sock;
 			info->pid = rule->msg.init.pid;
 
-//			status = netstandby_get_and_register_cb(info);
-//			if (status != NETSTANDBY_SUCCESS) {
-//				netstandby_warn("WIFI network callback register callback failed\n");
-//				return NETSTANDBY_INIT_MSG_RET_FAIL;
-//			}
+			status = netstandby_wifi_get_and_register_cb(&info->init_info);
+			if (status != NETSTANDBY_SUCCESS) {
+				netstandby_warn("WIFI network callback register callback failed\n");
+				return NETSTANDBY_INIT_MSG_RET_FAIL;
+			}
 
 			break;
 
 		case NETSTANDBY_IFACE_TYPE_PLATFORM:
 			info = &gbl_ctx->info[NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM];
-			info->init_info.enter_cmp_cb = NULL;
-			info->init_info.exit_cmp_cb = NULL;
-		//	info->init_info.enter_cmp_cb = netstandby_enter_completion_event;
-		//	info->init_info.exit_cmp_cb = netstandby_exit_completion_event;
+			info->init_info.enter_cmp_cb = netstandby_enter_completion_event;
+			info->init_info.exit_cmp_cb = netstandby_exit_completion_event;
 			info->init_info.trigger_cb = netstandby_trigger_completion_event;
 			info->type = NETSTANDBY_IFACE_TYPE_PLATFORM;
 			info->nl_sock = nl_sock;
 			info->pid = rule->msg.init.pid;
 
-//			status = netstandby_get_and_register_cb(info);
-//			if (status != NETSTANDBY_SUCCESS) {
-//				netstandby_warn("BSP network callback register callback failed\n");
-//				return NETSTANDBY_INIT_MSG_RET_FAIL;
-//			}
+			status = netstandby_platform_get_and_register_cb(&info->init_info);
+			if (status != NETSTANDBY_SUCCESS) {
+				netstandby_warn("Platform callback register callback failed\n");
+				return NETSTANDBY_INIT_MSG_RET_FAIL;
+			}
 
 			break;
 
