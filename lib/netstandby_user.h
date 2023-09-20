@@ -20,7 +20,7 @@
 #define DAEMON_MAX      12
 char netstandby_daemon_name[DAEMON_MAX] = "net_standby";
 
-typedef void (*netstandby_nl_user_resp_cb_t)(void *user_ctx, struct netstandby_rule *rule, void *resp_ctx);
+typedef void (*netstandby_nl_user_resp_cb_t)(void *user_ctx, struct netstandby_nl_msg *nl_msg, void *resp_ctx);
 
 /**
  * Event callback for Network Standby.
