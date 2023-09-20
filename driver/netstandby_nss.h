@@ -18,6 +18,17 @@
 
 #include <ppe_acl.h>
 
+/*
+ * netstandby_status
+ *	Network standby operation status
+ */
+enum netstandby_status {
+	NETSTANDBY_SUCCESS = 0,
+	NETSTANDBY_CB_REGISTER_FAIL = 1,
+	NETSTANDBY_DESIGNATED_IFACE_INVALID = 2,
+	NETSTANDBY_ACL_REGISTER_FAIL = 3,
+};
+
 struct netstandby_nss_data {
 	uint32_t flags;
 	ppe_acl_rule_id_t acl_id;
@@ -27,7 +38,7 @@ struct netstandby_nss_data {
  * netstandby_acl_process_buf()
  *	Process acl index notification from ppe driver
  */
-enum netstandby_status netstandby_acl_process_buf(void *app_data, struct sk_buff *skb);
+bool netstandby_acl_process_buf(void *app_data, void *skb);
 
 /*
  * netstandby_acl_unregister()
@@ -51,5 +62,5 @@ enum netstandby_status netstandby_acl_rule_destroy(ppe_acl_rule_id_t acl_id);
  * netstandby_acl_rule_create()
  *	Create default ACL rule
  */
-enum netstandby_status netstandby_acl_rule_create(struct netstandby_exit_trigger_rule *trigger_rule, struct net_device *dev, bool default_acl);
+enum netstandby_status netstandby_acl_rule_create(struct netstandby_trigger_rule *trigger_rule, struct net_device *dev, bool default_acl);
 #endif

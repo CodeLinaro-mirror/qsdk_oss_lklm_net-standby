@@ -26,7 +26,7 @@
 
 #include <net/genetlink.h>
 #include <net/sock.h>
-#include <netstandby_cmn_if.h>
+#include <netstandby_nl_if.h>
 #include "netstandby_main.h"
 #include "netstandby_nl_cmn.h"
 
@@ -57,5 +57,5 @@ module_init(netstandby_module_init);
 module_exit(netstandby_module_exit);
 
 MODULE_DESCRIPTION("Network Standby Kernel Module");
-MODULE_LICENSE("Dual BSD/GPLv2");
+MODULE_LICENSE("Dual BSD/GPL");
 

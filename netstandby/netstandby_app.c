@@ -82,7 +82,7 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 {
 	int error;
 	struct netstandby_param *sub_params = NULL;
-	struct netstandby_rule rule = {{0}};
+	struct netstandby_rule rule = {0};
 	bool is_v6 = false, acl_id_flag = false, acl_tuple_flag = false;
 
 	if (!param || !match) {
@@ -91,7 +91,6 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 	}
 
 	error = netstandby_param_iter_tbl(param, match);
-	netstandby_init_rule(&rule, NETSTANDBY_ENTER_MSG);
 
 	for (int Index = NETSTANDBY_DEV_NAME; Index <= NETSTANDBY_ACL_RULE_ADD_DIP; Index++) {
 		sub_params = &param->sub_params[Index];
@@ -101,22 +100,22 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 
 		switch (Index) {
 		case NETSTANDBY_DEV_NAME:
-			error = netstandby_param_get_str(sub_params->data, sizeof(rule.msg.enter.nss_info.designated_wakeup_intf[0]),
-                                        &rule.msg.enter.nss_info.designated_wakeup_intf[0]);
+			error = netstandby_param_get_str(sub_params->data, sizeof(rule.msg.enter.designated_wakeup_intf[0]),
+                                        &rule.msg.enter.designated_wakeup_intf[0]);
 			if (error < 0) {
 				goto print_error;
 			}
 #if defined(MIAMI_PORT_ERP)
-			if (memcmp(manhattan_supported_iface, &rule.msg.enter.nss_info.designated_wakeup_intf[0], MAX_IFACE_NAME) == 0) {
+			if (memcmp(manhattan_supported_iface, &rule.msg.enter.designated_wakeup_intf[0], MAX_IFACE_NAME) == 0) {
 				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_PORT_ALL;
                         } else {
 				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_PORT_NONE;
 			}
 #endif
-			rule.msg.enter.nss_info.iface_cnt++;
+			rule.msg.enter.iface_cnt++;
 			netstandby_log_info("dev name is %s iface cnt %d\n",
-					    rule.msg.enter.nss_info.designated_wakeup_intf[0],
-					    rule.msg.enter.nss_info.iface_cnt);
+					    rule.msg.enter.designated_wakeup_intf[0],
+					    rule.msg.enter.iface_cnt);
 			break;
 #if defined(MIAMI_PORT_ERP)
 		case NETSTANDBY_PORT_ID:
@@ -124,7 +123,7 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 			if (error < 0) {
 				goto print_error;
 			}
-			if (memcmp(manhattan_supported_iface, &rule.msg.enter.nss_info.designated_wakeup_intf[0], MAX_IFACE_NAME) == 0) {
+			if (memcmp(manhattan_supported_iface, &rule.msg.enter.designated_wakeup_intf[0], MAX_IFACE_NAME) == 0) {
 				rule.msg.enter.nss_info.flags &= ~(1 << NETSTANDBY_ENTER_NSS_FLAG_PORT_ALL);
 				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_PORT_ID;
 			} else {
@@ -135,12 +134,12 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 			break;
 #endif
 		case NETSTANDBY_ACL_RULE_ID:
-			error = netstandby_param_get_int(sub_params->data, sizeof(uint32_t), &rule.msg.enter.nss_info.index);
+			error = netstandby_param_get_int(sub_params->data, sizeof(uint32_t), &rule.msg.enter.nss_info.acl_id);
 			if (error < 0) {
 				goto print_error;
 			}
 			acl_id_flag = true;
-			netstandby_log_info("ACL index %d\n", rule.msg.enter.nss_info.index);
+			netstandby_log_info("ACL index %d\n", rule.msg.enter.nss_info.acl_id);
 			break;
 		case NETSTANDBY_ACL_RULE_ADD_PROTOCOL:
 			if (acl_id_flag) {
@@ -229,11 +228,11 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 	}
 
 	if (acl_id_flag) {
-		rule.msg.enter.nss_info.flags |= NETSTANDBY_NSS_FLAG_ACL_ID;
+		rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_ACL_ID;
 	} else if (acl_tuple_flag) {
-		rule.msg.enter.nss_info.flags |= NETSTANDBY_NSS_FLAG_ACL_TUPLE;
+		rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_ACL_TUPLE;
 	} else {
-		rule.msg.enter.nss_info.flags |= NETSTANDBY_NSS_FLAG_DEFAULT;
+		rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_DEFAULT;
 	}
 	netstandby_enter(&rule);
 
