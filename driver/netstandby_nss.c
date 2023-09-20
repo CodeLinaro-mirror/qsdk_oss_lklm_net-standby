@@ -15,6 +15,7 @@
  */
 
 #include <linux/if.h>
+#include <linux/etherdevice.h>
 #include <linux/kernel.h>
 #include <linux/netstandby.h>
 #include <linux/module.h>
@@ -24,11 +25,11 @@
 #include <linux/version.h>
 #include <net/genetlink.h>
 
-#include <netstandby_cmn_if.h>
+#include <netstandby_nl_if.h>
 #include "netstandby_nl_cmn.h"
 #include "netstandby_nl.h"
 #include "netstandby_main.h"
-#include <ppe_acl.h>
+#include "netstandby_nss.h"
 
 #define MSG_ALLOC_SIZE 1500
 
@@ -50,8 +51,15 @@ void netstandby_trigger_work(struct work_struct *work)
 bool netstandby_acl_process_buf(void *app_data, void *skb)
 {
 	struct netstandby_gbl_ctx *gbl_ctx = &gbl_netstandby_ctx;
+	struct sk_buff *skb_local = (struct sk_buff *)skb;
 
-	dev_kfree_skb_any(skb);
+	/*
+	 * Send the SKB to stack
+	 */
+	skb_local->protocol = eth_type_trans(skb_local, skb_local->dev);
+	skb_local->pkt_type = PACKET_HOST;
+	netif_receive_skb(skb_local);
+
 	schedule_delayed_work(&gbl_ctx->trigger_work, msecs_to_jiffies(1));
 	return true;
 }
@@ -69,7 +77,7 @@ void netstandby_acl_unregister(ppe_acl_rule_id_t acl_id)
  * netstandby_acl_register()
  *	register ACL callback with PPE driver
  */
-bool netstandby_acl_register(ppe_acl_rule_id_t acl_id)
+enum netstandby_status netstandby_acl_register(ppe_acl_rule_id_t acl_id)
 {
 	if (!ppe_acl_rule_callback_register(acl_id, netstandby_acl_process_buf, NULL)) {
 		netstandby_warn("Callback register with ACL failed for network standby for acl_id: %d\n", acl_id);
@@ -107,7 +115,7 @@ enum netstandby_status netstandby_acl_rule_destroy(ppe_acl_rule_id_t id)
  * netstandby_acl_rule_create()
  *	Default ACL rule create
  */
-enum netstandby_status netstandby_acl_rule_create(struct netstandby_exit_trigger_rule *trigger_rule, struct net_device *dev, bool is_default)
+enum netstandby_status netstandby_acl_rule_create(struct netstandby_trigger_rule *trigger_rule, struct net_device *dev, bool is_default)
 {
 	struct netstandby_gbl_ctx *gbl_ctx = &gbl_netstandby_ctx;
 	struct netstandby_system_info *info = &gbl_ctx->info[NETSTANDBY_SUBSYSTEM_TYPE_NSS];
@@ -122,7 +130,11 @@ enum netstandby_status netstandby_acl_rule_create(struct netstandby_exit_trigger
 		rule.valid_flags = (1 << PPE_ACL_RULE_MATCH_TYPE_ETHER_TYPE);
 		rule.action.flags |= PPE_ACL_RULE_ACTION_FLAG_FW_CMD;
 		rule.cmn.cmn_flags |= PPE_ACL_RULE_CMN_FLAG_NO_RULEID | PPE_ACL_RULE_CMN_FLAG_METADATA_EN;
-		rule.rules[PPE_ACL_RULE_MATCH_TYPE_ETHER_TYPE].rule.ether_type.l2_proto = ETH_P_IP;
+
+		if ((trigger_rule->valid_flags & NETSTANDBY_EXIT_TRIGGER_RULE_IPV6) == NETSTANDBY_EXIT_TRIGGER_RULE_IPV6)
+			rule.rules[PPE_ACL_RULE_MATCH_TYPE_ETHER_TYPE].rule.ether_type.l2_proto = ETH_P_IPV6;
+		else
+			rule.rules[PPE_ACL_RULE_MATCH_TYPE_ETHER_TYPE].rule.ether_type.l2_proto = ETH_P_IP;
 	} else {
 		if ((trigger_rule->valid_flags & NETSTANDBY_EXIT_TRIGGER_RULE_PROTOCOL_VALID) == NETSTANDBY_EXIT_TRIGGER_RULE_PROTOCOL_VALID) {
 			rule.valid_flags |= PPE_ACL_RULE_MATCH_TYPE_PROTO_NEXTHDR;

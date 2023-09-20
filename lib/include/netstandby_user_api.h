@@ -27,7 +27,7 @@
 #include <linux/version.h>
 #include <linux/if_vlan.h>
 #include <linux/in.h>
-#include <netstandby_cmn_if.h>
+#include <netstandby_nl_if.h>
 #include <pthread.h>
 
 #define NETSTANDBY_NSS_ENTER_COMPLETE 0x1
@@ -96,7 +96,7 @@ struct netstandby_daemon_state_machine {
  * @return
  * None.
  */
-void netstandby_init_rule(struct netstandby_rule *rule, enum netstandby_message_types type);
+void netstandby_init_rule(struct netstandby_nl_msg *nl_msg, enum netstandby_nl_msg_type type);
 
 /*
  * Start the daemon and register the callback

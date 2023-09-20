@@ -24,7 +24,7 @@
 #include <linux/version.h>
 #include <net/genetlink.h>
 
-#include <netstandby_cmn_if.h>
+#include <netstandby_nl_if.h>
 #include "netstandby_nl_cmn.h"
 #include "netstandby_nl.h"
 #include "netstandby_main.h"
@@ -45,7 +45,7 @@ struct netstandby_family {
 static struct netstandby_family family_handlers[] = {
 	{
 		/*
-		 * nl_powersave
+		 * nl_netstandby
 		 */
 		.name = NETSTANDBY_NL_FAMILY,		/* Power Save FAMILY */
 		.entry = NETSTANDBY_NL_INIT,		/* Init */
