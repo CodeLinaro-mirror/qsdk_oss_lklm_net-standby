@@ -31,19 +31,19 @@
 /*
  * Statically compile messages at different levels, when dynamic debug is disabled.
  */
-#if (NETWORK_STANDBBY_DEBUG_LEVEL < 2)
+#if (NETSTANDBY_DEBUG_LEVEL < 2)
 #define netstandby_warn(s, ...)
 #else
 #define netstandby_warn(s, ...) pr_warn("%s[%d]:" s, __FUNCTION__, __LINE__, ##__VA_ARGS__)
 #endif
 
-#if (NETWORK_STANDBBY_DEBUG_LEVEL < 3)
+#if (NETSTANDBY_DEBUG_LEVEL < 3)
 #define netstandby_info(s, ...)
 #else
 #define netstandby_info(s, ...) pr_notice("%s[%d]:" s, __FUNCTION__, __LINE__, ##__VA_ARGS__)
 #endif
 
-#if (NETWORK_STANDBBY_DEBUG_LEVEL < 4)
+#if (NETSTANDBY_DEBUG_LEVEL < 4)
 #define netstandby_trace(s, ...)
 #else
 #define netstandby_trace(s, ...) pr_info("%s[%d]:" s, __FUNCTION__, __LINE__, ##__VA_ARGS__)
