@@ -774,10 +774,12 @@ void netstandby_daemon_start() {
 				break;
 
 			case NETSTANDBY_NOTIF_TRIGGER:
-				netstandby_exit_internal(&nl_msg.rule, NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM);
 				gettimeofday(&netstandby_daemon.netstandby_daemon_ts.exit_start, NULL);
 				gettimeofday(&netstandby_daemon.subsystem.bsp_system_ts.exit_start, NULL);
 				syslog(LOG_NOTICE,"Notifcation trigger sys exit start sec %lu usec %lu bsp exit sec %lu usec %lu\n", netstandby_daemon.netstandby_daemon_ts.exit_start.tv_sec, netstandby_daemon.netstandby_daemon_ts.exit_start.tv_usec, netstandby_daemon.subsystem.bsp_system_ts.exit_start.tv_sec, netstandby_daemon.subsystem.bsp_system_ts.exit_start.tv_usec);
+				system("./etc/pm/power.d/netstandby.sh exit");
+				sleep(2); /* Sleep is added to complete the USB script */
+				netstandby_exit_internal(&nl_msg.rule, NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM);
 				netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 									 NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM,
 									 NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS);
