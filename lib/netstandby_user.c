@@ -634,12 +634,12 @@ void netstandby_daemon_start() {
 
 	while (1) {
 		FD_ZERO(&rfds);
-		FD_SET(0, &rfds);
+		FD_SET(fd, &rfds);
 		tv.tv_sec = 5;
 		tv.tv_usec = 0;
-		select(fd, &rfds, NULL, NULL, &tv);
+		select(fd+1, &rfds, NULL, NULL, &tv);
 
-		if (!FD_ISSET(0, &rfds)) {
+		if (!FD_ISSET(fd, &rfds)) {
 			continue;
 		}
 
