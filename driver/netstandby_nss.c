@@ -137,7 +137,7 @@ enum netstandby_status netstandby_acl_rule_create(struct netstandby_trigger_rule
 			rule.rules[PPE_ACL_RULE_MATCH_TYPE_ETHER_TYPE].rule.ether_type.l2_proto = ETH_P_IP;
 	} else {
 		if ((trigger_rule->valid_flags & NETSTANDBY_EXIT_TRIGGER_RULE_PROTOCOL_VALID) == NETSTANDBY_EXIT_TRIGGER_RULE_PROTOCOL_VALID) {
-			rule.valid_flags |= PPE_ACL_RULE_MATCH_TYPE_PROTO_NEXTHDR;
+			rule.valid_flags |= PPE_ACL_RULE_MATCH_TYPE_PROTO_NEXTHDR_VALID;
 			rule.rules[PPE_ACL_RULE_MATCH_TYPE_PROTO_NEXTHDR].rule.proto_nexthdr.l3_v4proto_v6nexthdr = trigger_rule->protocol;
 		}
 
