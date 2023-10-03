@@ -104,7 +104,8 @@ struct netstandby_nl_msg {
  * netstandby_nl_system_state
  */
 enum netstandby_nl_system_state {
-	NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS = 1,        /**< netstandby system enter in progress */
+	NETSTANDBY_NL_SYSTEM_INIT_STATE = 0,
+	NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS,        /**< netstandby system enter in progress */
 	NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE,               /**< netstandby system in enter complete state */
 	NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS,             /**< netstandby system exit in progress */
 	NETSTANDBY_NL_SYSTEM_TRIGGER_IN_PROGRESS,          /**< netstandby system handling trigger from SS */
@@ -118,6 +119,7 @@ enum netstandby_nl_system_state {
 struct netstandby_nl_avg_time_and_status {
 	int num_enter;                          /**< Number of times system entered netstandby mode */
 	int num_exit;                           /**< Number of times system exited netstandby mode */
+	int num_exit_retry;			/**< Number of times exit retried for SS */
 	unsigned long avg_enter_time;           /**< Average enter time */
 	unsigned long avg_exit_time;            /**< Average exit time */
 	enum netstandby_nl_system_state state;     /**< State of the daemon */
@@ -330,5 +332,3 @@ static inline void netstandby_nl_rule_init(struct netstandby_nl_msg *msg, enum n
 	netstandby_nl_cmn_init_cmd(&msg->cm, sizeof(struct netstandby_nl_msg), type);
 }
 #endif /* __NETSTANDBY_NL_CMN_IF_H */
-
-
