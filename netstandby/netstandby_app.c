@@ -29,6 +29,16 @@ static int netstandby_system_status(struct netstandby_param *param, struct netst
 #define MAX_IFACE_NAME		5
 char manhattan_supported_iface[MAX_IFACE_NAME] = "eth1";
 
+#define NETSTANDBY_SYSTEM_MAX_STATES 6
+const char *daemon_states[NETSTANDBY_SYSTEM_MAX_STATES] = {
+	"Standby init state",
+	"Standby enter in progress",
+	"Standby enter complete",
+	"Standby exit in progress",
+	"Standby trigger in progress",
+	"Standby exit complete"
+};
+
 /*
  * netstandby enter params
  */
@@ -64,6 +74,10 @@ struct netstandby_param netstandby_app_params[NETSTANDBY_APP_CMD_MAX] = {
 	NETSTANDBY_PARAMLIST_INIT("cmd=status", option_params, netstandby_system_status),
 };
 
+unsigned long int usec_to_sec(unsigned long int usec) {
+	return usec/1000000;
+}
+
 /*
  * netstandby_system_status
  * 	Get the status of interface
@@ -79,11 +93,14 @@ static int netstandby_system_status(struct netstandby_param *param, struct netst
 		return 0;
 	}
 
-	netstandby_log_info("Status of daemon is %d number of times entered and exited standby are %d and %d resp\n", daemon_status_info.netstandby_system.state, daemon_status_info.netstandby_system.num_enter, daemon_status_info.netstandby_system.num_exit);
-	netstandby_log_info("For system Average entry time %lu microseconds Average exit time %lu microseconds\n", daemon_status_info.netstandby_system.avg_enter_time, daemon_status_info.netstandby_system.avg_exit_time);
-	netstandby_log_info("For NSS system Average entry time %lu microseconds Average exit time %lu microseconds\n", daemon_status_info.netstandby_subsystem.nss_system.avg_enter_time, daemon_status_info.netstandby_subsystem.nss_system.avg_exit_time);
-	netstandby_log_info("For WIFI system Average entry time %lu microseconds Average exit time %lu microseconds\n", daemon_status_info.netstandby_subsystem.wifi_system.avg_enter_time, daemon_status_info.netstandby_subsystem.wifi_system.avg_exit_time);
-	netstandby_log_info("For BSP system Average entry time %lu microseconds Average exit time %lu microseconds\n", daemon_status_info.netstandby_subsystem.bsp_system.avg_enter_time, daemon_status_info.netstandby_subsystem.bsp_system.avg_exit_time);
+	netstandby_log_info("Overall system \n\t Status: %s \n\t Avg Enter time: %lu sec \n\t Avg Exit time: %lu sec"
+			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n",  daemon_states[daemon_status_info.netstandby_system.state], usec_to_sec(daemon_status_info.netstandby_system.avg_enter_time), usec_to_sec(daemon_status_info.netstandby_system.avg_exit_time), daemon_status_info.netstandby_system.num_enter, daemon_status_info.netstandby_system.num_exit);
+	netstandby_log_info("NSS SS \n\t Status: %s \n\t Avg Enter time: %lu usec \n\t Avg Exit time: %lu usec"
+			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n", daemon_states[daemon_status_info.netstandby_subsystem.nss_system.state], daemon_status_info.netstandby_subsystem.nss_system.avg_enter_time, daemon_status_info.netstandby_subsystem.nss_system.avg_exit_time, daemon_status_info.netstandby_subsystem.nss_system.num_enter, daemon_status_info.netstandby_subsystem.nss_system.num_exit);
+	netstandby_log_info("WIFI SS \n\t Status: %s \n\t Avg Enter time: %lu sec \n\t Avg Exit time: %lu sec"
+			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n", daemon_states[daemon_status_info.netstandby_subsystem.wifi_system.state], usec_to_sec(daemon_status_info.netstandby_subsystem.wifi_system.avg_enter_time), usec_to_sec(daemon_status_info.netstandby_subsystem.wifi_system.avg_exit_time), daemon_status_info.netstandby_subsystem.wifi_system.num_enter, daemon_status_info.netstandby_subsystem.wifi_system.num_exit);
+	netstandby_log_info("BSP SS \n\t Status: %s \n\t Avg Enter time: %lu sec \n\t Avg Exit time: %lu sec"
+			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n", daemon_states[daemon_status_info.netstandby_subsystem.bsp_system.state], usec_to_sec(daemon_status_info.netstandby_subsystem.bsp_system.avg_enter_time), usec_to_sec(daemon_status_info.netstandby_subsystem.bsp_system.avg_exit_time), daemon_status_info.netstandby_subsystem.bsp_system.num_enter, daemon_status_info.netstandby_subsystem.bsp_system.num_exit);
 
 	return 0;
 }
