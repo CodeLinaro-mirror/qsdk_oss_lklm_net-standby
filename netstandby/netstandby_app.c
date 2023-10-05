@@ -70,9 +70,15 @@ struct netstandby_param netstandby_app_params[NETSTANDBY_APP_CMD_MAX] = {
  */
 static int netstandby_system_status(struct netstandby_param *param, struct netstandby_param_in *match)
 {
-	struct netstandby_nl_status_info daemon_status_info = {0};
+	struct netstandby_status_info daemon_status_info = {0};
+	enum netstandby_cmd_status status;
 
-	netstandby_read_status(&daemon_status_info);
+	status = netstandby_read_status(&daemon_status_info);
+	if (status != NETSTANDBY_CMD_STATUS_SUCCESS) {
+		netstandby_log_error("Reading status failed with status: %d\n", status);
+		return 0;
+	}
+
 	netstandby_log_info("Status of daemon is %d number of times entered and exited standby are %d and %d resp\n", daemon_status_info.netstandby_system.state, daemon_status_info.netstandby_system.num_enter, daemon_status_info.netstandby_system.num_exit);
 	netstandby_log_info("For system Average entry time %lu microseconds Average exit time %lu microseconds\n", daemon_status_info.netstandby_system.avg_enter_time, daemon_status_info.netstandby_system.avg_exit_time);
 	netstandby_log_info("For NSS system Average entry time %lu microseconds Average exit time %lu microseconds\n", daemon_status_info.netstandby_subsystem.nss_system.avg_enter_time, daemon_status_info.netstandby_subsystem.nss_system.avg_exit_time);
@@ -91,6 +97,7 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 	int error;
 	struct netstandby_param *sub_params = NULL;
 	struct netstandby_rule rule = {0};
+	enum netstandby_cmd_status status;
 	bool is_v6 = false, acl_id_flag = false, acl_tuple_flag = false;
 #if defined(MIAMI_PORT_ERP)
 	bool dev_flag = false;
@@ -256,7 +263,11 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 	} else {
 		rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_DEFAULT;
 	}
-	netstandby_enter(&rule);
+
+	status = netstandby_enter(&rule);
+	if (status != NETSTANDBY_CMD_STATUS_SUCCESS) {
+		netstandby_log_error("netstandby_enter failed\n", status);
+	}
 
 	return 0;
 print_error:
@@ -270,6 +281,12 @@ print_error:
  */
 static int netstandby_app_exit(struct netstandby_param *param, struct netstandby_param_in *match)
 {
-	netstandby_exit();
+	enum netstandby_cmd_status status;
+
+	status = netstandby_exit();
+	if (status != NETSTANDBY_CMD_STATUS_SUCCESS) {
+		netstandby_log_error("netstandby_exit failed\n", status);
+	}
+
 	return 0;
 }
