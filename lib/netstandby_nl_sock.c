@@ -37,6 +37,8 @@
 #include <netlink/genl/family.h>
 #include <netlink/genl/genl.h>
 
+#include <netstandby_msg_if.h>
+#include <netstandby_nl_if.h>
 #include <netstandby_user_api.h>
 #include "netstandby_nl_sock.h"
 #include <pthread.h>

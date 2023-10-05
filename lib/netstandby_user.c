@@ -37,6 +37,7 @@
 #include <netlink/genl/family.h>
 #include <netlink/genl/genl.h>
 
+#include <netstandby_nl_if.h>
 #include "include/netstandby_user_api.h"
 #include "netstandby_nl_sock.h"
 #include "netstandby_user.h"
@@ -80,7 +81,7 @@ int get_pid_of_app(char *app_name)
  * netstandby_event_send
  *     Sending the event app
  */
-void netstandby_event_send(struct netstandby_nl_msg_info *msg_info, pid_t pid)
+enum netstandby_cmd_status netstandby_event_send(struct netstandby_nl_msg_info *msg_info, pid_t pid)
 {
 	int sock_fd;
 	struct sockaddr_nl src_addr, dest_addr;
@@ -91,13 +92,13 @@ void netstandby_event_send(struct netstandby_nl_msg_info *msg_info, pid_t pid)
 
 	if (pid == -1) {
 		netstandby_nl_sock_log_warn("Error in pid\n");
-		return;
+		return NETSTANDBY_CMD_STATUS_PID_INVALID;
 	}
 
 	sock_fd = socket(AF_NETLINK, SOCK_RAW, NETLINK_USER);
 	if (sock_fd < 0) {
 		netstandby_nl_sock_log_warn("Error opening nl_socket");
-		return;
+		return NETSTANDBY_CMD_STATUS_SOCKET_FAIL;
 	}
 
 	memset(&src_addr, 0, sizeof(src_addr));
@@ -133,6 +134,7 @@ void netstandby_event_send(struct netstandby_nl_msg_info *msg_info, pid_t pid)
 	netstandby_nl_sock_log_info("Message sent to PID %d\n", pid);
 	close(sock_fd);
 	free(nlh);
+	return NETSTANDBY_CMD_STATUS_SUCCESS;
 }
 
 /*
@@ -339,6 +341,21 @@ int netstandby_nl_user_sock_send(struct netstandby_nl_user_ctx *ctx, struct nets
 }
 
 /*
+ * netstandby_init_rule()
+ *      Init the rule message
+ */
+void netstandby_init_rule(struct netstandby_nl_msg *msg_rule, enum netstandby_nl_msg_type type)
+{
+	if (type >= NETSTANDBY_NL_MAX_MSG) {
+		netstandby_nl_sock_log_warn("Incorrect rule type\n");
+		return;
+	}
+
+	netstandby_nl_rule_init(msg_rule, type);
+}
+
+
+/*
  * netstandby_exit_internal()
  */
 int netstandby_exit_internal(struct netstandby_rule *rule, enum netstandby_subsystem_type type){
@@ -376,15 +393,13 @@ int netstandby_exit_internal(struct netstandby_rule *rule, enum netstandby_subsy
  * netstandby_exit()
  * 	Exit the system from standby mode
  */
-int netstandby_exit(){
+enum netstandby_cmd_status netstandby_exit(){
 	struct netstandby_nl_msg_info msg_info = {0};
 	pid_t pid;
 
 	msg_info.event_type = NETSTANDBY_NL_CLI_EVENT_EXIT;
 	pid = get_pid_of_app(netstandby_daemon_name);
-	netstandby_event_send(&msg_info, pid);
-
-	return 0;
+	return netstandby_event_send(&msg_info, pid);
 }
 
 /*
@@ -424,7 +439,7 @@ int netstandby_enter_internal(struct netstandby_rule *rule, enum netstandby_subs
  * netstandby_enter()
  * 	Enter the system to standby mode
  */
-int netstandby_enter(struct netstandby_rule *rule){
+enum netstandby_cmd_status netstandby_enter(struct netstandby_rule *rule){
 	struct netstandby_nl_msg_info msg_info = {0};
 	pid_t pid;
 
@@ -432,22 +447,7 @@ int netstandby_enter(struct netstandby_rule *rule){
 	memcpy(&msg_info.ns_msg.rule, rule, sizeof(struct netstandby_rule));
 
 	pid = get_pid_of_app(netstandby_daemon_name);
-	netstandby_event_send(&msg_info, pid);
-	return 0;
-}
-
-/*
- * netstandby_init_rule()
- *      Init the rule message
- */
-void netstandby_init_rule(struct netstandby_nl_msg *msg_rule, enum netstandby_nl_msg_type type)
-{
-	if (type >= NETSTANDBY_NL_MAX_MSG) {
-		netstandby_nl_sock_log_warn("Incorrect rule type\n");
-		return;
-	}
-
-	netstandby_nl_rule_init(msg_rule, type);
+	return netstandby_event_send(&msg_info, pid);
 }
 
 /*
@@ -657,9 +657,9 @@ void netstandby_daemon_start() {
 				gettimeofday(&netstandby_daemon.subsystem.nss_system_ts.enter_start, NULL);
 				netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 									 NETSTANDBY_SUBSYSTEM_TYPE_NSS,
-									 NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS);
+									 NETSTANDBY_SYSTEM_ENTER_IN_PROGRESS);
 				netstandby_update_daemon_system_state(&netstandby_daemon,
-								      NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS);
+								      NETSTANDBY_SYSTEM_ENTER_IN_PROGRESS);
 				netstandby_enter_internal(&ns_msg_info->ns_msg.rule, NETSTANDBY_SUBSYSTEM_TYPE_NSS);
 				syslog(LOG_NOTICE,"CLI enter event enter start sec %lu usec %lu CB %p\n", netstandby_daemon.netstandby_daemon_ts.enter_start.tv_sec, netstandby_daemon.netstandby_daemon_ts.enter_start.tv_usec, netstandby_daemon.call_back);
 				pthread_mutex_unlock(&netstandby_daemon.lock);
@@ -669,9 +669,9 @@ void netstandby_daemon_start() {
 				gettimeofday(&netstandby_daemon.subsystem.bsp_system_ts.exit_start, NULL);
 				netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 									 NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM,
-									 NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS);
+									 NETSTANDBY_SYSTEM_EXIT_IN_PROGRESS);
 				netstandby_update_daemon_system_state(&netstandby_daemon,
-									 NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS);
+									 NETSTANDBY_SYSTEM_EXIT_IN_PROGRESS);
 				system("./etc/pm/power.d/netstandby.sh exit");
 				sleep(2); /* Sleep is added to complete the USB script */
 				netstandby_exit_internal(&ns_msg_info->ns_msg.rule, NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM);
@@ -700,7 +700,7 @@ void netstandby_daemon_start() {
 					gettimeofday(&netstandby_daemon.subsystem.wifi_system_ts.enter_start, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 										NETSTANDBY_SUBSYSTEM_TYPE_NSS,
-										NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE);
+										NETSTANDBY_SYSTEM_ENTER_COMPLETE);
 					netstandby_enter_internal(&nl_msg.rule, NETSTANDBY_SUBSYSTEM_TYPE_WIFI);
 					syslog(LOG_NOTICE,"nss complete enter done sec %lu usec %lu wifi start sec %lu usec %lu\n",netstandby_daemon.subsystem.nss_system_ts.enter_done.tv_sec,netstandby_daemon.subsystem.nss_system_ts.enter_done.tv_usec, netstandby_daemon.subsystem.wifi_system_ts.enter_start.tv_sec, netstandby_daemon.subsystem.wifi_system_ts.enter_start.tv_usec);
 				} else if (type == NETSTANDBY_SUBSYSTEM_TYPE_WIFI) {
@@ -709,7 +709,7 @@ void netstandby_daemon_start() {
 					gettimeofday(&netstandby_daemon.subsystem.bsp_system_ts.enter_start, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 										NETSTANDBY_SUBSYSTEM_TYPE_WIFI,
-										NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE);
+										NETSTANDBY_SYSTEM_ENTER_COMPLETE);
 					netstandby_enter_internal(&nl_msg.rule, NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM);
 					syslog(LOG_NOTICE,"wifi complete enter sec %lu usec %lu BSP start sec %lu usec %lu\n", netstandby_daemon.subsystem.wifi_system_ts.enter_done.tv_sec,netstandby_daemon.subsystem.wifi_system_ts.enter_done.tv_usec, netstandby_daemon.subsystem.bsp_system_ts.enter_start.tv_sec, netstandby_daemon.subsystem.bsp_system_ts.enter_start.tv_usec);
 					system("./etc/pm/power.d/netstandby.sh enter");
@@ -720,13 +720,13 @@ void netstandby_daemon_start() {
                                         gettimeofday(&netstandby_daemon.netstandby_daemon_ts.enter_done, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 										NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM,
-										NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE);
+										NETSTANDBY_SYSTEM_ENTER_COMPLETE);
 					netstandby_update_daemon_system_state(&netstandby_daemon,
-									      NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE);
+									      NETSTANDBY_SYSTEM_ENTER_COMPLETE);
 					syslog(LOG_NOTICE,"bsp complete enter sec %lu usec %lu system entered sec %lu usec %lu\n", netstandby_daemon.subsystem.bsp_system_ts.enter_done.tv_sec, netstandby_daemon.subsystem.bsp_system_ts.enter_done.tv_usec, netstandby_daemon.netstandby_daemon_ts.enter_done.tv_sec, netstandby_daemon.netstandby_daemon_ts.enter_done.tv_usec);
 					if (netstandby_daemon.enter_flags == NETSTANDBY_ENTER_COMPLETE && netstandby_daemon.call_back) {
 						syslog(LOG_NOTICE,"Invoking callback in Enter Event completion\n");
-						netstandby_daemon.call_back(NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE);
+						netstandby_daemon.call_back(NETSTANDBY_SYSTEM_ENTER_COMPLETE);
 					} else if (netstandby_daemon.enter_flags == NETSTANDBY_ENTER_COMPLETE) {
 						syslog(LOG_NOTICE,"Enter Event completion done addr %p\n", netstandby_daemon.call_back);
 					}
@@ -738,7 +738,7 @@ void netstandby_daemon_start() {
                                         gettimeofday(&netstandby_daemon.subsystem.bsp_system_ts.exit_done, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 										 NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM,
-										 NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE);
+										 NETSTANDBY_SYSTEM_EXIT_COMPLETE);
 					netstandby_daemon.exit_flags |= NETSTANDBY_BSP_EXIT_COMPLETE;
 					netstandby_daemon.exit_flags |= NETSTANDBY_BSP_EXIT_COMPLETE;
 					gettimeofday(&netstandby_daemon.subsystem.wifi_system_ts.exit_start, NULL);
@@ -749,7 +749,7 @@ void netstandby_daemon_start() {
 					gettimeofday(&netstandby_daemon.subsystem.wifi_system_ts.exit_done, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 										 NETSTANDBY_SUBSYSTEM_TYPE_WIFI,
-										 NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE);
+										 NETSTANDBY_SYSTEM_EXIT_COMPLETE);
 					netstandby_exit_internal(&nl_msg.rule, NETSTANDBY_SUBSYSTEM_TYPE_NSS);
 					syslog(LOG_NOTICE,"wifi exit\n");
 					gettimeofday(&netstandby_daemon.subsystem.nss_system_ts.exit_start, NULL);
@@ -759,16 +759,16 @@ void netstandby_daemon_start() {
 					gettimeofday(&netstandby_daemon.subsystem.nss_system_ts.exit_done, NULL);
 					if (netstandby_daemon.exit_flags == NETSTANDBY_EXIT_COMPLETE && netstandby_daemon.call_back) {
 						syslog(LOG_NOTICE,"Invoking callback in Exit Event completion\n");
-						netstandby_daemon.call_back(NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE);
+						netstandby_daemon.call_back(NETSTANDBY_SYSTEM_EXIT_COMPLETE);
 					} else if (netstandby_daemon.exit_flags == NETSTANDBY_EXIT_COMPLETE) {
 						syslog(LOG_NOTICE,"Exit Event completion\n");
 					}
 					gettimeofday(&netstandby_daemon.netstandby_daemon_ts.exit_done, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 										 NETSTANDBY_SUBSYSTEM_TYPE_NSS,
-										 NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE);
+										 NETSTANDBY_SYSTEM_EXIT_COMPLETE);
 					netstandby_update_daemon_system_state(&netstandby_daemon,
-									      NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE);
+									      NETSTANDBY_SYSTEM_EXIT_COMPLETE);
 					syslog(LOG_NOTICE,"nss exit sec %lu usec %lu system exit done sec %lu usec %lu\n", netstandby_daemon.subsystem.nss_system_ts.exit_done.tv_sec, netstandby_daemon.subsystem.nss_system_ts.exit_done.tv_usec, netstandby_daemon.netstandby_daemon_ts.exit_done.tv_sec, netstandby_daemon.netstandby_daemon_ts.exit_done.tv_usec);
 				}
 				break;
@@ -782,9 +782,9 @@ void netstandby_daemon_start() {
 				netstandby_exit_internal(&nl_msg.rule, NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM);
 				netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 									 NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM,
-									 NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS);
+									 NETSTANDBY_SYSTEM_EXIT_IN_PROGRESS);
 				netstandby_update_daemon_system_state(&netstandby_daemon,
-								      NETSTANDBY_NL_SYSTEM_TRIGGER_IN_PROGRESS);
+								      NETSTANDBY_SYSTEM_TRIGGER_IN_PROGRESS);
 				break;
 			default:
 				netstandby_nl_sock_log_info("Default case\n");
@@ -799,13 +799,14 @@ void netstandby_daemon_start() {
  * netstandby_read_status
  * 	Return the status of daemon
  */
-int netstandby_read_status(struct netstandby_nl_status_info *daemon_status_info) {
+enum netstandby_cmd_status netstandby_read_status(struct netstandby_status_info *daemon_status_info) {
 	struct netstandby_nl_msg_info msg_info = {0};
 	int sock_fd;
 	struct sockaddr_nl src_addr, nladdr;
 	struct nlmsghdr *nlh;
 	struct iovec iov;
 	struct msghdr msg;
+	enum netstandby_cmd_status status;
 	pid_t pid;
 
 	/*
@@ -814,7 +815,7 @@ int netstandby_read_status(struct netstandby_nl_status_info *daemon_status_info)
 	sock_fd = socket(AF_NETLINK, SOCK_RAW, NETLINK_USER);
 	if (sock_fd < 0) {
 		netstandby_nl_sock_log_warn("Error opening nl_socket");
-		return 1;
+		return NETSTANDBY_CMD_STATUS_SOCKET_FAIL;
 	}
 
 	memset(&src_addr, 0, sizeof(src_addr));
@@ -845,9 +846,13 @@ int netstandby_read_status(struct netstandby_nl_status_info *daemon_status_info)
 	/*
 	 * Send the request to daemon to get the status
 	 */
-	netstandby_event_send(&msg_info, pid);
+	status = netstandby_event_send(&msg_info, pid);
+       	if (status != NETSTANDBY_CMD_STATUS_SUCCESS) {
+		return status;
+	}
 
 	sleep(1);
+
 	/*
 	 * Process the response received from the daemon
 	 */
@@ -859,38 +864,36 @@ int netstandby_read_status(struct netstandby_nl_status_info *daemon_status_info)
 		}
 	}
 
-	return 0;
-
+	return NETSTANDBY_CMD_STATUS_SUCCESS;
 }
 
 /*
  * netstandby_start()
  * 	Start the netstandby daemon
  */
-int netstandby_start(netstandby_cb_t cb) {
+enum netstandby_cmd_status netstandby_start(netstandby_cb_t cb) {
 	int error;
 	pid_t pid, sid;
 	struct netstandby_nl_msg msg_rule = {{0}};
-
 	int daemon_present = get_pid_of_app(netstandby_daemon_name);
 	if (daemon_present > 0) {
 		netstandby_nl_sock_log_warn("netstandby daemon is already started. Hence, not allowing to start the"
 					    " daemon again\n");
-		return 1;
+		return NETSTANDBY_CMD_STATUS_DAEMON_ALREADY_STARTED;
 	}
 
 	pid = fork();
 
 	if (pid < 0) {
 		netstandby_nl_sock_log_warn("\nFork failed in standby application\n");
-		error = -EINVAL;
+		return NETSTANDBY_CMD_STATUS_FORK_FAIL;
 	} else if (pid > 0) {
 		netstandby_init_rule(&msg_rule, NETSTANDBY_NL_INIT_MSG);
 
 		error = netstandby_nl_user_sock_open(&netstandby_user_ctx, NULL);
 		if (error < 0) {
 			netstandby_nl_sock_log_warn("Failed to open Network standby nl_socket; error(%d)\n", error);
-			return error;
+			return NETSTANDBY_CMD_STATUS_SOCK_OPEN_FAIL;
 		}
 
 		msg_rule.rule.msg.init.pid = pid;
@@ -903,7 +906,7 @@ int netstandby_start(netstandby_cb_t cb) {
 		if (error < 0) {
 			netstandby_nl_sock_log_warn("Unable to send message\n");
 			netstandby_nl_user_sock_close(&netstandby_user_ctx);
-			return error;
+			return NETSTANDBY_CMD_STATUS_SOCK_SEND_FAIL;
 		}
 
 		netstandby_nl_user_sock_close(&netstandby_user_ctx);
@@ -912,7 +915,7 @@ int netstandby_start(netstandby_cb_t cb) {
 		sid = setsid();
 		if (sid < 0) {
 			netstandby_nl_sock_log_warn("failure in setting ssid\n");
-			return -EINVAL;
+			return NETSTANDBY_CMD_STATUS_CHILD_SSID_FAIL;
 		}
 
 		if ((prctl(PR_SET_NAME, (unsigned long)netstandby_daemon_name)) < 0) {
@@ -923,15 +926,16 @@ int netstandby_start(netstandby_cb_t cb) {
 		setbuf(stdout, NULL);
 		netstandby_daemon_start();
 	}
-	return error;
+
+	return NETSTANDBY_CMD_STATUS_SUCCESS;
 }
 
 /*
  * netstandby_stop
  *	Stop the netstandby daemon
  */
-int netstandby_stop(bool override_stop) {
-	struct netstandby_nl_status_info daemon_status_info = {0};
+enum netstandby_cmd_status netstandby_stop(bool override_stop) {
+	struct netstandby_status_info daemon_status_info = {0};
 	pid_t pid;
 	struct netstandby_nl_msg msg_rule = {{0}};
 	int error = 0;
@@ -941,10 +945,10 @@ int netstandby_stop(bool override_stop) {
 	/*
 	 * If override_stop flag is set, we should stop the daemon irrespective of the status of the SS
 	 */
-	if ((daemon_status_info.netstandby_system.state < NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE)
+	if ((daemon_status_info.netstandby_system.state < NETSTANDBY_SYSTEM_EXIT_COMPLETE)
 	    && (override_stop == false)) {
 		netstandby_nl_sock_log_warn("System is in %d state and so, stop is not valid\n", daemon_status_info.netstandby_system.state);
-		return -1;
+		return NETSTANDBY_CMD_STATUS_OVERRIDE_STOP_FAIL;
 	}
 
 	netstandby_init_rule(&msg_rule, NETSTANDBY_NL_STOP_MSG);
@@ -952,7 +956,7 @@ int netstandby_stop(bool override_stop) {
 	error = netstandby_nl_user_sock_open(&netstandby_user_ctx, NULL);
 	if (error < 0) {
 		netstandby_nl_sock_log_warn("Failed to open Network standby nl_socket; error(%d)\n", error);
-		return error;
+		return NETSTANDBY_CMD_STATUS_SOCK_OPEN_FAIL;
 	}
 
 	/*
@@ -962,7 +966,7 @@ int netstandby_stop(bool override_stop) {
 	if (error < 0) {
 		netstandby_nl_sock_log_warn("Unable to send message\n");
 		netstandby_nl_user_sock_close(&netstandby_user_ctx);
-		return error;
+		return NETSTANDBY_CMD_STATUS_SOCK_SEND_FAIL;
 	}
 
 	netstandby_nl_user_sock_close(&netstandby_user_ctx);
@@ -971,5 +975,5 @@ int netstandby_stop(bool override_stop) {
 
 	kill(pid, SIGTERM);
 	netstandby_nl_sock_log_info("Daemon is stopped\n");
-	return error;
+	return NETSTANDBY_CMD_STATUS_SUCCESS;
 }
