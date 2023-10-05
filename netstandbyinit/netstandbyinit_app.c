@@ -53,7 +53,7 @@ struct netstandbyinit_param netstandbyinit_app_params[NETSTANDBYINIT_APP_CMD_MAX
  * netstandbyinit_call_back
  *      Call back registered in the library
  */
-void netstandbyinit_callback(enum netstandby_nl_system_state status)
+void netstandbyinit_callback(enum netstandby_system_state status)
 {
         netstandbyinit_log_info("System entered %d state\n", status);
 }
@@ -64,7 +64,7 @@ void netstandbyinit_callback(enum netstandby_nl_system_state status)
  */
 static int netstandbyinit_app_stop(struct netstandbyinit_param *param, struct netstandbyinit_param_in *match)
 {
-	int ret;
+	enum netstandby_cmd_status status;
 	bool override_stop = false;
 	int error;
 	struct netstandbyinit_param *sub_params;
@@ -82,9 +82,8 @@ static int netstandbyinit_app_stop(struct netstandbyinit_param *param, struct ne
 	}
 
 	netstandbyinit_log_info("Override flag is %d\n", override_stop);
-	ret = netstandby_stop(override_stop);
-
-	if (ret != 0) {
+	status = netstandby_stop(override_stop);
+	if (status != NETSTANDBY_CMD_STATUS_SUCCESS) {
 		netstandbyinit_log_error("Stopping the daemon is failed\n");
 	}
 
@@ -97,6 +96,7 @@ static int netstandbyinit_app_stop(struct netstandbyinit_param *param, struct ne
  */
 static int netstandbyinit_app_start(struct netstandbyinit_param *param, struct netstandbyinit_param_in *match)
 {
+	enum netstandby_cmd_status status;
 	struct netstandbyinit_param *sub_params;
 	bool event_callback = false;
 	int error;
@@ -114,9 +114,13 @@ static int netstandbyinit_app_start(struct netstandbyinit_param *param, struct n
 
 	netstandbyinit_log_info("Event callback is %d\n", event_callback);
 	if (event_callback) {
-		netstandby_start(&netstandbyinit_callback);
+		status = netstandby_start(&netstandbyinit_callback);
 	} else {
-		netstandby_start(NULL);
+		status = netstandby_start(NULL);
+	}
+
+	if (status != NETSTANDBY_CMD_STATUS_SUCCESS) {
+		netstandbyinit_log_error("Starting the daemon failed\n");
 	}
 
 	return 0;
