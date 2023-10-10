@@ -207,6 +207,14 @@ void netstandby_enter_completion_event(void *app_data, struct netstandby_event_c
 	ns_msg_info->ns_msg.param.system_type = type;
 	memcpy(new_addr, ns_msg_info, sizeof(struct netstandby_nl_msg_info));
 
+	/*
+	 * Mark the state as completed if we have received the completion from the last subsystem
+	 */
+	if (ns_msg_info->ns_msg.param.system_type == NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM) {
+		gbl_ctx->netstandby_state = NETSTANDBY_SYSTEM_ENTER_COMPLETED;
+		gbl_ctx->netstandby_first_trigger = false;
+	}
+
 	netstandby_nl_cmn_ucast_resp_internal(skb, info->nl_sock, info->pid);
 	kfree(ns_msg_info);
 }
@@ -246,6 +254,10 @@ void netstandby_exit_completion_event(void *app_data, struct netstandby_event_co
 	ns_msg_info->event_type = NETSTANDBY_NL_KERNEL_EVENT;
 	ns_msg_info->ns_msg.param.event_type = event_info->event_type;
 	ns_msg_info->ns_msg.param.system_type = type;
+	/*
+	 * Restore state to INIT since exit is done
+	 */
+	gbl_ctx->netstandby_state = NETSTANDBY_SYSTEM_INIT_STATE;
 	memcpy(new_addr, ns_msg_info, sizeof(struct netstandby_nl_msg_info));
 	netstandby_nl_cmn_ucast_resp_internal(skb, info->nl_sock, info->pid);
 	kfree(ns_msg_info);
@@ -472,6 +484,14 @@ enum netstandby_ret netstandby_exit_msg_send(struct netstandby_nl_msg *nl_msg)
 	 * Issue the exit command to the subsystem indicated in the message
 	 */
 	info = &gbl_ctx->info[nl_msg->type];
+
+	/*
+	 * Mark state as exit_in_progress, to control the number of exit trigger notifications to user space
+	 */
+	if (info->type == NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM) {
+		gbl_ctx->netstandby_state = NETSTANDBY_SYSTEM_EXIT_IN_PROGRESS;
+	}
+
 	if (info->init_info.exit_cb) {
 		if (info->type == NETSTANDBY_SUBSYSTEM_TYPE_NSS) {
 			/*
