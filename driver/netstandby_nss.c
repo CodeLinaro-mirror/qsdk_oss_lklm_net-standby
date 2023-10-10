@@ -60,7 +60,21 @@ bool netstandby_acl_process_buf(void *app_data, void *skb)
 	skb_local->pkt_type = PACKET_HOST;
 	netif_receive_skb(skb_local);
 
-	schedule_delayed_work(&gbl_ctx->trigger_work, msecs_to_jiffies(1));
+	/*
+	 * To avoid burst of netlink message in the NL socket,
+	 * we are sending the trigger packet only once to daemon after enter is completed.
+	 * If the NL messages are sent in a burst, the exit completion of BSP is lost in core kernel.
+	 * Also, when standby EXIT is in process, we will not send the trigger packet.
+	 */
+	if ((gbl_ctx->netstandby_state == NETSTANDBY_SYSTEM_ENTER_COMPLETED) &&
+	    (!gbl_ctx->netstandby_first_trigger)) {
+		gbl_ctx->netstandby_first_trigger = true;
+		schedule_delayed_work(&gbl_ctx->trigger_work, msecs_to_jiffies(1));
+	} else if (gbl_ctx->netstandby_state == NETSTANDBY_SYSTEM_EXIT_IN_PROGRESS) {
+		return true;
+	}
+
+	schedule_delayed_work(&gbl_ctx->trigger_work, msecs_to_jiffies(100));
 	return true;
 }
 

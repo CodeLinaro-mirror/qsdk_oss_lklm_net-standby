@@ -58,6 +58,17 @@
 extern struct netstandby_gbl_ctx gbl_netstandby_ctx;
 
 /*
+ * netstandby_sytem_state
+ */
+enum netstandby_sytem_state {
+	NETSTANDBY_SYSTEM_INIT_STATE = 0,
+	NETSTANDBY_SYSTEM_ENTER_IN_PROGRESS,
+	NETSTANDBY_SYSTEM_ENTER_COMPLETED,
+	NETSTANDBY_SYSTEM_EXIT_IN_PROGRESS,
+	NETSTANDBY_SYSTEM_EXIT_COMPLETED,
+};
+
+/*
  * netstandby_iface_type
  *	Interface type
  */
@@ -100,6 +111,8 @@ struct netstandby_gbl_ctx {
 	struct netstandby_system_info info[NETSTANDBY_SUBSYSTEM_TYPE_MAX];
 	struct netstandby_interface iface[NETSTANDBY_SUBSYSTEM_TYPE_MAX];
 	struct delayed_work trigger_work;          /* free worker */
+	enum netstandby_sytem_state netstandby_state;
+	bool netstandby_first_trigger;
 	bool iface_configured;
 	bool cli_based_wakeup;
 	bool is_acl_default;
