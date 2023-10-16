@@ -84,7 +84,7 @@ unsigned long int usec_to_sec(unsigned long int usec) {
  */
 static int netstandby_system_status(struct netstandby_param *param, struct netstandby_param_in *match)
 {
-	struct netstandby_status_info daemon_status_info = {0};
+	struct netstandby_system_info daemon_status_info = {0};
 	enum netstandby_cmd_status status;
 
 	status = netstandby_read_status(&daemon_status_info);
@@ -94,13 +94,13 @@ static int netstandby_system_status(struct netstandby_param *param, struct netst
 	}
 
 	netstandby_log_info("Overall system \n\t Status: %s \n\t Avg Enter time: %lu sec \n\t Avg Exit time: %lu sec"
-			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n",  daemon_states[daemon_status_info.netstandby_system.state], usec_to_sec(daemon_status_info.netstandby_system.avg_enter_time), usec_to_sec(daemon_status_info.netstandby_system.avg_exit_time), daemon_status_info.netstandby_system.num_enter, daemon_status_info.netstandby_system.num_exit);
+			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n",  daemon_states[daemon_status_info.system_info.state], usec_to_sec(daemon_status_info.system_info.avg_enter_time), usec_to_sec(daemon_status_info.system_info.avg_exit_time), daemon_status_info.system_info.num_enter, daemon_status_info.system_info.num_exit);
 	netstandby_log_info("NSS SS \n\t Status: %s \n\t Avg Enter time: %lu usec \n\t Avg Exit time: %lu usec"
-			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n", daemon_states[daemon_status_info.netstandby_subsystem.nss_system.state], daemon_status_info.netstandby_subsystem.nss_system.avg_enter_time, daemon_status_info.netstandby_subsystem.nss_system.avg_exit_time, daemon_status_info.netstandby_subsystem.nss_system.num_enter, daemon_status_info.netstandby_subsystem.nss_system.num_exit);
+			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n", daemon_states[daemon_status_info.subsystem_info.nss_system.state], daemon_status_info.subsystem_info.nss_system.avg_enter_time, daemon_status_info.subsystem_info.nss_system.avg_exit_time, daemon_status_info.subsystem_info.nss_system.num_enter, daemon_status_info.subsystem_info.nss_system.num_exit);
 	netstandby_log_info("WIFI SS \n\t Status: %s \n\t Avg Enter time: %lu sec \n\t Avg Exit time: %lu sec"
-			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n", daemon_states[daemon_status_info.netstandby_subsystem.wifi_system.state], usec_to_sec(daemon_status_info.netstandby_subsystem.wifi_system.avg_enter_time), usec_to_sec(daemon_status_info.netstandby_subsystem.wifi_system.avg_exit_time), daemon_status_info.netstandby_subsystem.wifi_system.num_enter, daemon_status_info.netstandby_subsystem.wifi_system.num_exit);
+			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n", daemon_states[daemon_status_info.subsystem_info.wifi_system.state], usec_to_sec(daemon_status_info.subsystem_info.wifi_system.avg_enter_time), usec_to_sec(daemon_status_info.subsystem_info.wifi_system.avg_exit_time), daemon_status_info.subsystem_info.wifi_system.num_enter, daemon_status_info.subsystem_info.wifi_system.num_exit);
 	netstandby_log_info("BSP SS \n\t Status: %s \n\t Avg Enter time: %lu sec \n\t Avg Exit time: %lu sec"
-			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n", daemon_states[daemon_status_info.netstandby_subsystem.bsp_system.state], usec_to_sec(daemon_status_info.netstandby_subsystem.bsp_system.avg_enter_time), usec_to_sec(daemon_status_info.netstandby_subsystem.bsp_system.avg_exit_time), daemon_status_info.netstandby_subsystem.bsp_system.num_enter, daemon_status_info.netstandby_subsystem.bsp_system.num_exit);
+			    "\n\t Enter cnt: %d \n\t Exit cnt: %d\n\n", daemon_states[daemon_status_info.subsystem_info.bsp_system.state], usec_to_sec(daemon_status_info.subsystem_info.bsp_system.avg_enter_time), usec_to_sec(daemon_status_info.subsystem_info.bsp_system.avg_exit_time), daemon_status_info.subsystem_info.bsp_system.num_enter, daemon_status_info.subsystem_info.bsp_system.num_exit);
 
 	return 0;
 }
@@ -142,9 +142,9 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 			}
 #if defined(MIAMI_PORT_ERP)
 			if (memcmp(manhattan_supported_iface, &rule.msg.enter.designated_wakeup_intf[0], MAX_IFACE_NAME) == 0) {
-				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_PORT_ALL;
+				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_ALL;
                         } else {
-				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_PORT_NONE;
+				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_NONE;
 			}
 
 			dev_flag = true;
@@ -156,17 +156,17 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 			break;
 #if defined(MIAMI_PORT_ERP)
 		case NETSTANDBY_PORT_ID:
-			error = netstandby_param_get_int(sub_params->data, sizeof(uint32_t), &rule.msg.enter.nss_info.port_id);
+			error = netstandby_param_get_int(sub_params->data, sizeof(uint32_t), &rule.msg.enter.nss_info.switch_port_id);
 			if (error < 0) {
 				goto print_error;
 			}
 			if (memcmp(manhattan_supported_iface, &rule.msg.enter.designated_wakeup_intf[0], MAX_IFACE_NAME) == 0) {
-				rule.msg.enter.nss_info.flags &= ~(1 << NETSTANDBY_ENTER_NSS_FLAG_PORT_ALL);
-				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_PORT_ID;
+				rule.msg.enter.nss_info.flags &= ~(1 << NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_ALL);
+				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_ID;
 			} else {
-				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_PORT_NONE;
+				rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_NONE;
 			}
-			netstandby_log_info("Port ID %d NSS flag %d\n",rule.msg.enter.nss_info.port_id,
+			netstandby_log_info("Port ID %d NSS flag %d\n",rule.msg.enter.nss_info.switch_port_id,
 					    rule.msg.enter.nss_info.flags);
 			break;
 #endif
@@ -269,7 +269,7 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 	 * In miami, when dev is not provided by the user, all the ports will go down
 	 */
 	if (!dev_flag) {
-		rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_PORT_NONE;
+		rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_NONE;
 	}
 #endif
 
@@ -278,7 +278,7 @@ static int netstandby_app_enter(struct netstandby_param *param, struct netstandb
 	} else if (acl_tuple_flag) {
 		rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_ACL_TUPLE;
 	} else {
-		rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_DEFAULT;
+		rule.msg.enter.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_ACL_DEFAULT;
 	}
 
 	status = netstandby_enter(&rule);
@@ -299,8 +299,9 @@ print_error:
 static int netstandby_app_exit(struct netstandby_param *param, struct netstandby_param_in *match)
 {
 	enum netstandby_cmd_status status;
+	struct netstandby_rule rule = {0};
 
-	status = netstandby_exit();
+	status = netstandby_exit(&rule);
 	if (status != NETSTANDBY_CMD_STATUS_SUCCESS) {
 		netstandby_log_error("netstandby_exit failed\n", status);
 	}

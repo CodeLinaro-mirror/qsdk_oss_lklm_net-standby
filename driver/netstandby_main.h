@@ -121,8 +121,8 @@ struct netstandby_gbl_ctx {
 void netstandby_trigger_work(struct work_struct *work);
 
 /* Message send API(s) invoked by netlink layer */
-enum netstandby_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg);
-enum netstandby_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_msg);
-enum netstandby_ret netstandby_exit_msg_send(struct netstandby_nl_msg *nl_msg);
-enum netstandby_ret netstandby_deinit_msg_send(struct netstandby_nl_msg *nl_msg);
+enum netstandby_nl_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg);
+enum netstandby_nl_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_msg);
+enum netstandby_nl_ret netstandby_exit_msg_send(struct netstandby_nl_msg *nl_msg);
+enum netstandby_nl_ret netstandby_deinit_msg_send(struct netstandby_nl_msg *nl_msg);
 #endif

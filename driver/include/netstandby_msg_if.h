@@ -21,15 +21,12 @@
 #ifndef __NETSTANDBY_MSG_IF_H
 #define __NETSTANDBY_MSG_IF_H
 
-#define NETSTANDBY_NL_CMN_CB_MAX_SZ 64 /* bytes */
-#define NETSTANDBY_NL_VER 1
-
 #define NETSTANDBY_ENTER_NSS_FLAG_ACL_ID 0x1
 #define NETSTANDBY_ENTER_NSS_FLAG_ACL_TUPLE 0x2
-#define NETSTANDBY_ENTER_NSS_FLAG_DEFAULT 0x4
-#define NETSTANDBY_ENTER_NSS_FLAG_PORT_ID 0x8
-#define NETSTANDBY_ENTER_NSS_FLAG_PORT_ALL 0x10
-#define NETSTANDBY_ENTER_NSS_FLAG_PORT_NONE 0x20
+#define NETSTANDBY_ENTER_NSS_FLAG_ACL_DEFAULT 0x4
+#define NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_ID 0x8
+#define NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_ALL 0x10
+#define NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_NONE 0x20
 
 /*
  * We are reserving below netlink number to create a kernel netlink socket
@@ -37,15 +34,6 @@
  */
 #define NETSTANDBY_MSG_MAX_INTERFACES 16
 #define	NETSTANDBY_MSG_IFNAME_MAX 128
-
-enum netstandby_ret {
-	NETSTANDBY_RET_SUCCESS = 0,			/**< Success */
-	NETSTANDBY_RET_FAIL,				/**< Message Failed */
-	NETSTANDBY_RET_SOCK_FAIL,			/**< Sock creation failed */
-	NETSTANDBY_RET_ENTER_MSG_DEFAULT_ACL_ERROR,	/**< Default ACL rule config failure */
-	NETSTANDBY_RET_ENTER_MSG_ACL_ID_ERROR,		/**< ACL ID config failure */
-	NETSTANDBY_RET_ENTER_MSG_ACL_TUPLE_ERROR,	/**< ACL tuple failure */
-};
 
 /*
  * netstandby_trigger_rule
@@ -66,14 +54,7 @@ struct netstandby_trigger_rule {
 struct netstandby_nss_info {
 	int acl_id;		/**< ID of the custom ACL rule created using ppecfg */
 	uint32_t flags;		/**< Flag to identify features supported */
-	uint8_t port_id;	/**< ID (1 to 4) of the port of a switch which is used for trigger (optional) */
-};
-
-/*
- * struct netstandby_per_iface_state
- */
-struct netstandby_per_iface_state {
-	char name[NETSTANDBY_MSG_IFNAME_MAX];
+	uint8_t switch_port_id;	/**< ID (1 to 4) of the port of a switch which is used for trigger (optional) */
 };
 
 /*
@@ -101,7 +82,8 @@ struct netstandby_init_msg {
 };
 
 /*
- * Netlink messsage
+ * netstandby_rule
+ *	Netstandby rule message
  */
 struct netstandby_rule {
 	/*
@@ -111,7 +93,6 @@ struct netstandby_rule {
 		struct netstandby_init_msg init;	/**< Init message */
 		struct netstandby_enter_msg enter;	/**< Enter message */
 		struct netstandby_exit_msg exit;	/**< Exit message */
-		struct netstandby_per_iface_state state[NETSTANDBY_MSG_MAX_INTERFACES];  /**< Per interace state */
 	} msg;
 };
 
