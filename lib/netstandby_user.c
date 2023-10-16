@@ -143,7 +143,7 @@ enum netstandby_cmd_status netstandby_event_send(struct netstandby_nl_msg_info *
  */
 static void netstandby_nl_resp(void *user_ctx, struct netstandby_nl_msg *msg, void *resp_ctx)
 {
-	enum netstandby_ret ret = 0;
+	enum netstandby_nl_ret ret = 0;
 
 	if (!msg) {
 		return;
@@ -153,7 +153,7 @@ static void netstandby_nl_resp(void *user_ctx, struct netstandby_nl_msg *msg, vo
 	switch (cmd) {
 	case NETSTANDBY_NL_INIT_MSG:
 		ret = msg->ret;
-		if (ret != NETSTANDBY_RET_SUCCESS) {
+		if (ret != NETSTANDBY_NL_RET_SUCCESS) {
 			netstandby_nl_sock_log_warn("network standby init cfailed with error: %d\n", ret);
 			return;
 		}
@@ -162,7 +162,7 @@ static void netstandby_nl_resp(void *user_ctx, struct netstandby_nl_msg *msg, vo
 		break;
 	case NETSTANDBY_NL_ENTER_MSG:
 		ret = msg->ret;
-		if (ret != NETSTANDBY_RET_SUCCESS) {
+		if (ret != NETSTANDBY_NL_RET_SUCCESS) {
 			netstandby_nl_sock_log_warn("network standby enter failed with error: %d\n", ret);
 			return;
 		}
@@ -171,7 +171,7 @@ static void netstandby_nl_resp(void *user_ctx, struct netstandby_nl_msg *msg, vo
 		break;
 	case NETSTANDBY_NL_EXIT_MSG:
 		ret = msg->ret;
-		if (ret != NETSTANDBY_RET_SUCCESS) {
+		if (ret != NETSTANDBY_NL_RET_SUCCESS) {
 			netstandby_nl_sock_log_warn("network standby exit failed with error: %d\n", ret);
 			return;
 		}
@@ -180,7 +180,7 @@ static void netstandby_nl_resp(void *user_ctx, struct netstandby_nl_msg *msg, vo
 		break;
 	case NETSTANDBY_NL_STATUS_MSG:
 		ret = msg->ret;
-		if (ret != NETSTANDBY_RET_SUCCESS) {
+		if (ret != NETSTANDBY_NL_RET_SUCCESS) {
 			netstandby_nl_sock_log_warn("network standby get status failed with error: %d\n", ret);
 			return;
 		}
@@ -189,7 +189,7 @@ static void netstandby_nl_resp(void *user_ctx, struct netstandby_nl_msg *msg, vo
 		break;
 	case NETSTANDBY_NL_STOP_MSG:
 		ret = msg->ret;
-		if (ret != NETSTANDBY_RET_SUCCESS) {
+		if (ret != NETSTANDBY_NL_RET_SUCCESS) {
 			netstandby_nl_sock_log_warn("netstandby stop failed with error: %d\n", ret);
 			return;
 		}
@@ -393,7 +393,7 @@ int netstandby_exit_internal(struct netstandby_rule *rule, enum netstandby_subsy
  * netstandby_exit()
  * 	Exit the system from standby mode
  */
-enum netstandby_cmd_status netstandby_exit(){
+enum netstandby_cmd_status netstandby_exit(struct netstandby_rule *rule) {
 	struct netstandby_nl_msg_info msg_info = {0};
 	pid_t pid;
 
@@ -459,21 +459,21 @@ bool is_received_event_valid(struct netstandby_daemon_state_machine *netstandby_
 			     struct netstandby_nl_msg_info *ns_msg_info) {
 
 	if ((ns_msg_info->event_type == NETSTANDBY_NL_CLI_EVENT_ENTER) &&
-	   ((netstandby_daemon->netstandby_daemon_status.netstandby_system.state
+	   ((netstandby_daemon->netstandby_daemon_status.system_info.state
 	     == NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE) ||
-	    (netstandby_daemon->netstandby_daemon_status.netstandby_system.state
+	    (netstandby_daemon->netstandby_daemon_status.system_info.state
 	     == NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS) ||
-	    (netstandby_daemon->netstandby_daemon_status.netstandby_system.state
+	    (netstandby_daemon->netstandby_daemon_status.system_info.state
 	     == NETSTANDBY_NL_SYSTEM_TRIGGER_IN_PROGRESS))) {
 		return false;
 	}
 
 	if ((ns_msg_info->event_type == NETSTANDBY_NL_CLI_EVENT_EXIT) &&
-	   ((netstandby_daemon->netstandby_daemon_status.netstandby_system.state
+	   ((netstandby_daemon->netstandby_daemon_status.system_info.state
 	     == NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE) ||
-	    (netstandby_daemon->netstandby_daemon_status.netstandby_system.state
+	    (netstandby_daemon->netstandby_daemon_status.system_info.state
 	     == NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS) ||
-	    (netstandby_daemon->netstandby_daemon_status.netstandby_system.state
+	    (netstandby_daemon->netstandby_daemon_status.system_info.state
 	     == NETSTANDBY_NL_SYSTEM_TRIGGER_IN_PROGRESS))) {
 		return false;
 	}
@@ -481,13 +481,13 @@ bool is_received_event_valid(struct netstandby_daemon_state_machine *netstandby_
 	if (ns_msg_info->event_type == NETSTANDBY_NL_KERNEL_EVENT) {
 		int32_t received_event = ns_msg_info->ns_msg.param.event_type;
 		if ((received_event == NETSTANDBY_NOTIF_TRIGGER) &&
-		   ((netstandby_daemon->netstandby_daemon_status.netstandby_system.state ==
+		   ((netstandby_daemon->netstandby_daemon_status.system_info.state ==
 		     NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE) ||
-		   (netstandby_daemon->netstandby_daemon_status.netstandby_system.state ==
+		   (netstandby_daemon->netstandby_daemon_status.system_info.state ==
 		    NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS) ||
-		   (netstandby_daemon->netstandby_daemon_status.netstandby_system.state ==
+		   (netstandby_daemon->netstandby_daemon_status.system_info.state ==
 		    NETSTANDBY_NL_SYSTEM_TRIGGER_IN_PROGRESS) ||
-		   (netstandby_daemon->netstandby_daemon_status.netstandby_system.state ==
+		   (netstandby_daemon->netstandby_daemon_status.system_info.state ==
                    NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS))) {
 			return false;
 		}
@@ -510,55 +510,55 @@ void netstandby_update_daemon_subsystem_state(struct netstandby_daemon_state_mac
 	unsigned long time_diff;
 
 	if (subsystem_type == NETSTANDBY_SUBSYSTEM_TYPE_NSS) {
-		netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.nss_system.state = system_state;
+		netstandby_daemon->netstandby_daemon_status.subsystem_info.nss_system.state = system_state;
 		if (system_state == NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE) {
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.nss_system.num_enter++;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.nss_system.num_enter++;
 			time_diff = netstandby_compute_time_diff(&netstandby_daemon->subsystem.nss_system_ts.enter_done,
 								 &netstandby_daemon->subsystem.nss_system_ts.enter_start);
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.nss_system.avg_enter_time =
-			(netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.nss_system.avg_enter_time
-			 + time_diff)/netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.nss_system.num_enter;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.nss_system.avg_enter_time =
+			(netstandby_daemon->netstandby_daemon_status.subsystem_info.nss_system.avg_enter_time
+			 + time_diff)/netstandby_daemon->netstandby_daemon_status.subsystem_info.nss_system.num_enter;
 		} else if (system_state == NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE) {
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.nss_system.num_exit++;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.nss_system.num_exit++;
 			time_diff = netstandby_compute_time_diff(&netstandby_daemon->subsystem.nss_system_ts.exit_done,
 								 &netstandby_daemon->subsystem.nss_system_ts.exit_start);
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.nss_system.avg_exit_time =
-			(netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.nss_system.avg_exit_time
-			+ time_diff)/netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.nss_system.num_exit;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.nss_system.avg_exit_time =
+			(netstandby_daemon->netstandby_daemon_status.subsystem_info.nss_system.avg_exit_time
+			+ time_diff)/netstandby_daemon->netstandby_daemon_status.subsystem_info.nss_system.num_exit;
 		}
 	} else if (subsystem_type == NETSTANDBY_SUBSYSTEM_TYPE_WIFI) {
-		netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.wifi_system.state = system_state;
+		netstandby_daemon->netstandby_daemon_status.subsystem_info.wifi_system.state = system_state;
 		if (system_state == NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE) {
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.wifi_system.num_enter++;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.wifi_system.num_enter++;
 			time_diff = netstandby_compute_time_diff(&netstandby_daemon->subsystem.wifi_system_ts.enter_done,
 								 &netstandby_daemon->subsystem.wifi_system_ts.enter_start);
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.wifi_system.avg_enter_time =
-			(netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.wifi_system.avg_enter_time
-			+ time_diff)/netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.wifi_system.num_enter;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.wifi_system.avg_enter_time =
+			(netstandby_daemon->netstandby_daemon_status.subsystem_info.wifi_system.avg_enter_time
+			+ time_diff)/netstandby_daemon->netstandby_daemon_status.subsystem_info.wifi_system.num_enter;
 		} else if (system_state == NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE) {
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.wifi_system.num_exit++;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.wifi_system.num_exit++;
 			time_diff = netstandby_compute_time_diff(&netstandby_daemon->subsystem.wifi_system_ts.exit_done,
 								 &netstandby_daemon->subsystem.wifi_system_ts.exit_start);
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.wifi_system.avg_exit_time =
-			(netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.wifi_system.avg_exit_time
-			+ time_diff)/netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.wifi_system.num_exit;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.wifi_system.avg_exit_time =
+			(netstandby_daemon->netstandby_daemon_status.subsystem_info.wifi_system.avg_exit_time
+			+ time_diff)/netstandby_daemon->netstandby_daemon_status.subsystem_info.wifi_system.num_exit;
 		}
 	} else {
-		netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.bsp_system.state = system_state;
+		netstandby_daemon->netstandby_daemon_status.subsystem_info.bsp_system.state = system_state;
 		if (system_state == NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE) {
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.bsp_system.num_enter++;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.bsp_system.num_enter++;
 			time_diff = netstandby_compute_time_diff(&netstandby_daemon->subsystem.bsp_system_ts.enter_done,
 								 &netstandby_daemon->subsystem.bsp_system_ts.enter_start);
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.bsp_system.avg_enter_time =
-			(netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.bsp_system.avg_enter_time
-			 + time_diff)/netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.bsp_system.num_enter;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.bsp_system.avg_enter_time =
+			(netstandby_daemon->netstandby_daemon_status.subsystem_info.bsp_system.avg_enter_time
+			 + time_diff)/netstandby_daemon->netstandby_daemon_status.subsystem_info.bsp_system.num_enter;
 		} else if (system_state == NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE) {
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.bsp_system.num_exit++;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.bsp_system.num_exit++;
 			time_diff = netstandby_compute_time_diff(&netstandby_daemon->subsystem.bsp_system_ts.exit_done,
 								 &netstandby_daemon->subsystem.bsp_system_ts.exit_start);
-			netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.bsp_system.avg_exit_time =
-			(netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.bsp_system.avg_exit_time
-			 + time_diff)/netstandby_daemon->netstandby_daemon_status.netstandby_subsystem.bsp_system.num_exit;
+			netstandby_daemon->netstandby_daemon_status.subsystem_info.bsp_system.avg_exit_time =
+			(netstandby_daemon->netstandby_daemon_status.subsystem_info.bsp_system.avg_exit_time
+			 + time_diff)/netstandby_daemon->netstandby_daemon_status.subsystem_info.bsp_system.num_exit;
 		}
 	}
 }
@@ -571,19 +571,19 @@ void netstandby_update_daemon_system_state(struct netstandby_daemon_state_machin
 					   enum netstandby_nl_system_state system_state) {
 	unsigned long time_diff;
 
-	netstandby_daemon->netstandby_daemon_status.netstandby_system.state = system_state;
+	netstandby_daemon->netstandby_daemon_status.system_info.state = system_state;
 	if (system_state == NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE) {
-		netstandby_daemon->netstandby_daemon_status.netstandby_system.num_enter++;
+		netstandby_daemon->netstandby_daemon_status.system_info.num_enter++;
 		time_diff = netstandby_compute_time_diff(&netstandby_daemon->netstandby_daemon_ts.enter_done,
 							 &netstandby_daemon->netstandby_daemon_ts.enter_start);
-		netstandby_daemon->netstandby_daemon_status.netstandby_system.avg_enter_time =
-			(netstandby_daemon->netstandby_daemon_status.netstandby_system.avg_enter_time + time_diff)/netstandby_daemon->netstandby_daemon_status.netstandby_system.num_enter;
+		netstandby_daemon->netstandby_daemon_status.system_info.avg_enter_time =
+			(netstandby_daemon->netstandby_daemon_status.system_info.avg_enter_time + time_diff)/netstandby_daemon->netstandby_daemon_status.system_info.num_enter;
 	} else if (system_state == NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE) {
-		netstandby_daemon->netstandby_daemon_status.netstandby_system.num_exit++;
+		netstandby_daemon->netstandby_daemon_status.system_info.num_exit++;
 		time_diff = netstandby_compute_time_diff(&netstandby_daemon->netstandby_daemon_ts.exit_done,
 							 &netstandby_daemon->netstandby_daemon_ts.exit_start);
-                netstandby_daemon->netstandby_daemon_status.netstandby_system.avg_exit_time =
-                        (netstandby_daemon->netstandby_daemon_status.netstandby_system.avg_exit_time + time_diff)/netstandby_daemon->netstandby_daemon_status.netstandby_system.num_exit;
+                netstandby_daemon->netstandby_daemon_status.system_info.avg_exit_time =
+                        (netstandby_daemon->netstandby_daemon_status.system_info.avg_exit_time + time_diff)/netstandby_daemon->netstandby_daemon_status.system_info.num_exit;
 	}
 }
 
@@ -639,9 +639,9 @@ void netstandby_daemon_start() {
 	while (1) {
 		pthread_mutex_lock(&netstandby_daemon.lock);
 
-		if (netstandby_daemon.netstandby_daemon_status.netstandby_system.state ==
+		if (netstandby_daemon.netstandby_daemon_status.system_info.state ==
 				NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS) {
-			if (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.nss_system.state ==
+			if (netstandby_daemon.netstandby_daemon_status.subsystem_info.nss_system.state ==
 			    NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS) {
 				gettimeofday(&error_time, NULL);
 				time_diff = netstandby_compute_time_diff(&error_time,
@@ -649,7 +649,7 @@ void netstandby_daemon_start() {
 				if (time_diff > NETSTANDBY_NSS_ENTER_TIMEOUT_THRESHOLD) {
 					exit_ss = true;
 				}
-			} else if (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.wifi_system.state ==
+			} else if (netstandby_daemon.netstandby_daemon_status.subsystem_info.wifi_system.state ==
 				   NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS) {
 				gettimeofday(&error_time, NULL);
 				time_diff = netstandby_compute_time_diff(&error_time,
@@ -657,7 +657,7 @@ void netstandby_daemon_start() {
 				if (time_diff > NETSTANDBY_WIFI_ENTER_TIMEOUT_THRESHOLD) {
 					exit_ss = true;
 				}
-			} else if (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.bsp_system.state ==
+			} else if (netstandby_daemon.netstandby_daemon_status.subsystem_info.bsp_system.state ==
 				   NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS) {
 				gettimeofday(&error_time, NULL);
 				time_diff = netstandby_compute_time_diff(&error_time,
@@ -668,7 +668,7 @@ void netstandby_daemon_start() {
 			}
 
 			if (exit_ss) {
-				if (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.nss_system.state ==
+				if (netstandby_daemon.netstandby_daemon_status.subsystem_info.nss_system.state ==
 				    NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE) {
 					gettimeofday(&netstandby_daemon.subsystem.wifi_system_ts.exit_start, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
@@ -677,16 +677,16 @@ void netstandby_daemon_start() {
 					netstandby_exit_internal(&last_rule, NETSTANDBY_SUBSYSTEM_TYPE_NSS);
 				}
 
-				if ((netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.nss_system.state ==
+				if ((netstandby_daemon.netstandby_daemon_status.subsystem_info.nss_system.state ==
 				    NETSTANDBY_NL_SYSTEM_INIT_STATE) ||
-				   (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.nss_system.state ==
+				   (netstandby_daemon.netstandby_daemon_status.subsystem_info.nss_system.state ==
                                     NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS)) {
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
                                                                                  NETSTANDBY_SUBSYSTEM_TYPE_NSS,
                                                                                  NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE);
 				}
 
-				if (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.wifi_system.state
+				if (netstandby_daemon.netstandby_daemon_status.subsystem_info.wifi_system.state
 				    == NETSTANDBY_NL_SYSTEM_ENTER_COMPLETE) {
 					gettimeofday(&netstandby_daemon.subsystem.wifi_system_ts.exit_start, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
@@ -695,17 +695,19 @@ void netstandby_daemon_start() {
 					netstandby_exit_internal(&last_rule, NETSTANDBY_SUBSYSTEM_TYPE_WIFI);
 				}
 
-				if ((netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.wifi_system.state ==
+				if ((netstandby_daemon.netstandby_daemon_status.subsystem_info.wifi_system.state ==
 				    NETSTANDBY_NL_SYSTEM_INIT_STATE) ||
-				    (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.wifi_system.state ==
+				    (netstandby_daemon.netstandby_daemon_status.subsystem_info.wifi_system.state ==
                                     NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS)) {
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 										 NETSTANDBY_SUBSYSTEM_TYPE_WIFI,
 										 NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE);
 				}
 
-				if (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.bsp_system.state ==
-				    NETSTANDBY_NL_SYSTEM_INIT_STATE) {
+				if ((netstandby_daemon.netstandby_daemon_status.subsystem_info.bsp_system.state ==
+				    NETSTANDBY_NL_SYSTEM_INIT_STATE) ||
+				    (netstandby_daemon.netstandby_daemon_status.subsystem_info.bsp_system.state ==
+				     NETSTANDBY_NL_SYSTEM_ENTER_IN_PROGRESS)) {
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 							NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM,
 							NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE);
@@ -715,45 +717,45 @@ void netstandby_daemon_start() {
 								      NETSTANDBY_NL_SYSTEM_EXIT_COMPLETE);
 				exit_ss = false;
 			}
-		} else if (netstandby_daemon.netstandby_daemon_status.netstandby_system.state ==
+		} else if (netstandby_daemon.netstandby_daemon_status.system_info.state ==
 			   NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS) {
-			if (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.nss_system.state ==
+			if (netstandby_daemon.netstandby_daemon_status.subsystem_info.nss_system.state ==
 			    NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS) {
 				gettimeofday(&error_time, NULL);
 				time_diff = netstandby_compute_time_diff(&error_time,
 						&netstandby_daemon.subsystem.nss_system_ts.exit_start);
 				if ((time_diff > NETSTANDBY_NSS_EXIT_TIMEOUT_THRESHOLD) &&
-				    (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.nss_system.num_exit_retry
+				    (netstandby_daemon.netstandby_daemon_status.subsystem_info.nss_system.num_exit_retry
 				     < NETSTANDBY_RETRY_THRESHOLD)) {
 					gettimeofday(&netstandby_daemon.subsystem.nss_system_ts.exit_start, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 										 NETSTANDBY_SUBSYSTEM_TYPE_NSS,
 										 NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS);
 					netstandby_exit_internal(&last_rule, NETSTANDBY_SUBSYSTEM_TYPE_NSS);
-					netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.nss_system.num_exit_retry++;
+					netstandby_daemon.netstandby_daemon_status.subsystem_info.nss_system.num_exit_retry++;
 				}
-			} else if (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.wifi_system.state ==
+			} else if (netstandby_daemon.netstandby_daemon_status.subsystem_info.wifi_system.state ==
 				   NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS) {
 				gettimeofday(&error_time, NULL);
 				time_diff = netstandby_compute_time_diff(&error_time,
 					    &netstandby_daemon.subsystem.wifi_system_ts.exit_start);
 				if ((time_diff > NETSTANDBY_WIFI_EXIT_TIMEOUT_THRESHOLD) &&
-				    (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.wifi_system.num_exit_retry
+				    (netstandby_daemon.netstandby_daemon_status.subsystem_info.wifi_system.num_exit_retry
 				     < NETSTANDBY_RETRY_THRESHOLD)) {
 					gettimeofday(&netstandby_daemon.subsystem.wifi_system_ts.exit_start, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
 										 NETSTANDBY_SUBSYSTEM_TYPE_WIFI,
 										 NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS);
 					netstandby_exit_internal(&last_rule, NETSTANDBY_SUBSYSTEM_TYPE_WIFI);
-					netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.wifi_system.num_exit_retry++;
+					netstandby_daemon.netstandby_daemon_status.subsystem_info.wifi_system.num_exit_retry++;
 				}
-			} else if (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.bsp_system.state ==
+			} else if (netstandby_daemon.netstandby_daemon_status.subsystem_info.bsp_system.state ==
 				   NETSTANDBY_NL_SYSTEM_EXIT_IN_PROGRESS) {
 				gettimeofday(&error_time, NULL);
 				time_diff = netstandby_compute_time_diff(&error_time,
 						&netstandby_daemon.subsystem.bsp_system_ts.exit_start);
 				if ((time_diff > NETSTANDBY_PLATFORM_EXIT_TIMEOUT_THRESHOLD) &&
-				    (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.bsp_system.num_exit_retry
+				    (netstandby_daemon.netstandby_daemon_status.subsystem_info.bsp_system.num_exit_retry
 				     < NETSTANDBY_RETRY_THRESHOLD)) {
 					gettimeofday(&netstandby_daemon.subsystem.bsp_system_ts.exit_start, NULL);
 					netstandby_update_daemon_subsystem_state(&netstandby_daemon,
@@ -762,12 +764,12 @@ void netstandby_daemon_start() {
 					system("./etc/pm/power.d/netstandby.sh exit");
 					sleep(2); /* Sleep is added to complete the USB script */
 					netstandby_exit_internal(&last_rule, NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM);
-					netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.bsp_system.num_exit_retry++;
+					netstandby_daemon.netstandby_daemon_status.subsystem_info.bsp_system.num_exit_retry++;
 				}
 			}
-			if ((netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.nss_system.num_exit_retry >= NETSTANDBY_RETRY_THRESHOLD) ||
-			    (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.bsp_system.num_exit_retry >= NETSTANDBY_RETRY_THRESHOLD) ||
-			    (netstandby_daemon.netstandby_daemon_status.netstandby_subsystem.wifi_system.num_exit_retry >= NETSTANDBY_RETRY_THRESHOLD)) {
+			if ((netstandby_daemon.netstandby_daemon_status.subsystem_info.nss_system.num_exit_retry >= NETSTANDBY_RETRY_THRESHOLD) ||
+			    (netstandby_daemon.netstandby_daemon_status.subsystem_info.bsp_system.num_exit_retry >= NETSTANDBY_RETRY_THRESHOLD) ||
+			    (netstandby_daemon.netstandby_daemon_status.subsystem_info.wifi_system.num_exit_retry >= NETSTANDBY_RETRY_THRESHOLD)) {
 					system("reboot -f");
 			}
 		}
@@ -786,7 +788,7 @@ void netstandby_daemon_start() {
 		if ((recvmsg(fd, &msg, 0)) > 0) {
 			struct netstandby_nl_msg_info *ns_msg_info = (struct netstandby_nl_msg_info *)NLMSG_DATA(nlh);
 			if (!is_received_event_valid(&netstandby_daemon, ns_msg_info)) {
-				syslog(LOG_NOTICE,"Invalid case state %d \n", netstandby_daemon.netstandby_daemon_status.netstandby_system.state);
+				syslog(LOG_NOTICE,"Invalid case state %d \n", netstandby_daemon.netstandby_daemon_status.system_info.state);
 				pthread_mutex_unlock(&netstandby_daemon.lock);
 				continue;
 			}
@@ -821,19 +823,19 @@ void netstandby_daemon_start() {
 				continue;
 			} else if (ns_msg_info->event_type == NETSTANDBY_NL_CLI_EVENT_STATUS_REQUEST) {
 				struct netstandby_nl_msg_info ns_msg_send = {0};
-				memcpy(&ns_msg_send.ns_msg.netstandby_status, &netstandby_daemon.netstandby_daemon_status, sizeof(struct netstandby_nl_status_info));
-				syslog(LOG_NOTICE,"State of daemon is %d stats enter %d exit %d pid %d\n", ns_msg_send.ns_msg.netstandby_status.netstandby_system.state, ns_msg_send.ns_msg.netstandby_status.netstandby_system.num_enter, ns_msg_send.ns_msg.netstandby_status.netstandby_system.num_exit, ns_msg_info->ns_msg.netstandby_status.status_process_pid);
+				memcpy(&ns_msg_send.ns_msg.netstandby_status, &netstandby_daemon.netstandby_daemon_status, sizeof(struct netstandby_nl_system_info));
+				syslog(LOG_NOTICE,"State of daemon is %d stats enter %d exit %d pid %d\n", ns_msg_send.ns_msg.netstandby_status.system_info.state, ns_msg_send.ns_msg.netstandby_status.system_info.num_enter, ns_msg_send.ns_msg.netstandby_status.system_info.num_exit, ns_msg_info->ns_msg.netstandby_status.status_process_pid);
 				pthread_mutex_unlock(&netstandby_daemon.lock);
 				ns_msg_send.event_type = NETSTANDBY_NL_CLI_EVENT_STATUS_RESPONSE;
 				netstandby_event_send(&ns_msg_send, ns_msg_info->ns_msg.netstandby_status.status_process_pid);
 				continue;
 			}
 
-			int32_t received_event = ns_msg_info->ns_msg.param.event_type;
+			int32_t notif_type = ns_msg_info->ns_msg.param.event_type;
 			int32_t type = ns_msg_info->ns_msg.param.system_type;
-			syslog(LOG_NOTICE,"eventtype %d system_type: %d\n", received_event, type);
+			syslog(LOG_NOTICE,"notif_type %d system_type: %d\n", notif_type, type);
 
-			switch (received_event) {
+			switch (notif_type) {
 			case NETSTANDBY_NOTIF_ENTER_COMPLETE:
 				if (type == NETSTANDBY_SUBSYSTEM_TYPE_NSS) {
 					netstandby_daemon.enter_flags |= NETSTANDBY_NSS_ENTER_COMPLETE;
@@ -956,7 +958,7 @@ void netstandby_daemon_start() {
  * netstandby_read_status
  * 	Return the status of daemon
  */
-enum netstandby_cmd_status netstandby_read_status(struct netstandby_status_info *daemon_status_info) {
+enum netstandby_cmd_status netstandby_read_status(struct netstandby_system_info *daemon_status_info) {
 	struct netstandby_nl_msg_info msg_info = {0};
 	int sock_fd;
 	struct sockaddr_nl src_addr, nladdr;
@@ -1015,7 +1017,7 @@ enum netstandby_cmd_status netstandby_read_status(struct netstandby_status_info 
 		struct netstandby_nl_msg_info *ns_msg_info = (struct netstandby_nl_msg_info *)NLMSG_DATA(nlh);
 		if (ns_msg_info->event_type == NETSTANDBY_NL_CLI_EVENT_STATUS_RESPONSE) {
 			memcpy(daemon_status_info, &ns_msg_info->ns_msg.netstandby_status,
-					sizeof(struct netstandby_nl_status_info));
+					sizeof(struct netstandby_nl_system_info));
 		}
 	}
 
@@ -1026,7 +1028,7 @@ enum netstandby_cmd_status netstandby_read_status(struct netstandby_status_info 
  * netstandby_start()
  * 	Start the netstandby daemon
  */
-enum netstandby_cmd_status netstandby_start(netstandby_cb_t cb) {
+enum netstandby_cmd_status netstandby_start(struct netstandby_rule *rule, netstandby_cb_t cb) {
 	int error;
 	pid_t pid, sid;
 	struct netstandby_nl_msg msg_rule = {{0}};
@@ -1090,7 +1092,7 @@ enum netstandby_cmd_status netstandby_start(netstandby_cb_t cb) {
  *	Stop the netstandby daemon
  */
 enum netstandby_cmd_status netstandby_stop(bool override_stop) {
-	struct netstandby_status_info daemon_status_info = {0};
+	struct netstandby_system_info daemon_status_info = {0};
 	pid_t pid;
 	struct netstandby_nl_msg msg_rule = {{0}};
 	int error = 0;
@@ -1100,9 +1102,9 @@ enum netstandby_cmd_status netstandby_stop(bool override_stop) {
 	/*
 	 * If override_stop flag is set, we should stop the daemon irrespective of the status of the SS
 	 */
-	if ((daemon_status_info.netstandby_system.state < NETSTANDBY_SYSTEM_INIT_STATE)
+	if ((daemon_status_info.system_info.state < NETSTANDBY_SYSTEM_INIT_STATE)
 	    && (override_stop == false)) {
-		netstandby_nl_sock_log_warn("System is in %d state and so, stop is not valid\n", daemon_status_info.netstandby_system.state);
+		netstandby_nl_sock_log_warn("System is in %d state and so, stop is not valid\n", daemon_status_info.system_info.state);
 		return NETSTANDBY_CMD_STATUS_OVERRIDE_STOP_FAIL;
 	}
 

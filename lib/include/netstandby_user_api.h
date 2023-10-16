@@ -18,9 +18,7 @@
 #ifndef __NETSTANDBY_USER_API_H__
 #define __NETSTANDBY_USER_API_H__
 
-/** @addtogroup netstandby_nl_datatypes @{ */
-#include <linux/kernel.h>
-#include <linux/version.h>
+/** @addtogroup netstandby_msg_datatypes @{ */
 #include <netstandby_msg_if.h>
 #include <sys/time.h>
 
@@ -54,9 +52,13 @@ enum netstandby_system_state {
 };
 
 /*
+<<<<<<< HEAD   (a0f01f [net-standby] Introduced tiny state machine in kernel)
  * netstandby_avg_time
+=======
+ * netstandby_status_info
+>>>>>>> CHANGE (c5e337 [qca-net-standby] Re-align data structures.)
  */
-struct netstandby_avg_time_and_status {
+struct netstandby_status_info {
 	int num_enter;                          /**< Number of times system entered netstandby mode */
 	int num_exit;                           /**< Number of times system exited netstandby mode */
 	int num_exit_retry;                     /**< Number of times exit retried for SS */
@@ -66,21 +68,21 @@ struct netstandby_avg_time_and_status {
 };
 
 /*
- * netstandby_avg_time_subsystem
+ * netstandby_subsystem_info
  */
-struct netstandby_avg_time_subsystem {
-	struct netstandby_avg_time_and_status wifi_system;   /**< Stats structure for wifi SS */
-	struct netstandby_avg_time_and_status nss_system;    /**< Stats structure for NSS SS */
-	struct netstandby_avg_time_and_status bsp_system;    /**< Stats structure for BSP SS */
+struct netstandby_subsystem_info {
+	struct netstandby_status_info wifi_system;   /**< Stats structure for wifi SS */
+	struct netstandby_status_info nss_system;    /**< Stats structure for NSS SS */
+	struct netstandby_status_info bsp_system;    /**< Stats structure for BSP SS */
 };
 
 /*
  * netstandby_status
  */
-struct netstandby_status_info {
-	struct netstandby_avg_time_and_status netstandby_system;        /**< Status at system level */
-	struct netstandby_avg_time_subsystem netstandby_subsystem;      /**< Status at sub system level */
-	pid_t status_process_pid;       /** < PID of the process which requested the status */
+struct netstandby_system_info {
+	struct netstandby_status_info system_info;        /**< Status at system level */
+	struct netstandby_subsystem_info subsystem_info;      /**< Status at sub system level */
+	pid_t status_process_pid;       /** < Internal usage */
 };
 
 typedef void (*netstandby_cb_t)(enum netstandby_system_state status);
@@ -93,7 +95,7 @@ typedef void (*netstandby_cb_t)(enum netstandby_system_state status);
  * @return
  * 0 - success error - failure
  */
-enum netstandby_cmd_status netstandby_start(netstandby_cb_t cb);
+enum netstandby_cmd_status netstandby_start(struct netstandby_rule *rule, netstandby_cb_t cb);
 
 /*
  * Make the system to enter standby mode
@@ -112,7 +114,7 @@ enum netstandby_cmd_status netstandby_enter(struct netstandby_rule *rule);
  * @return
  * 0 - success error - failure
  */
-enum netstandby_cmd_status netstandby_exit(void);
+enum netstandby_cmd_status netstandby_exit(struct netstandby_rule *rule);
 
 /*
  * Status of netstandby daemon status
@@ -120,7 +122,7 @@ enum netstandby_cmd_status netstandby_exit(void);
  * @return
  * netstandby_user_standby_status
  */
-enum netstandby_cmd_status netstandby_read_status(struct netstandby_status_info *daemon_status_info);
+enum netstandby_cmd_status netstandby_read_status(struct netstandby_system_info *daemon_status_info);
 
 /*
  * Stop the netstandby daemon
@@ -130,6 +132,6 @@ enum netstandby_cmd_status netstandby_read_status(struct netstandby_status_info 
  */
 enum netstandby_cmd_status netstandby_stop(bool override_stop);
 
-/** @} *//* end_addtogroup netstandby_nl_functions */
+/** @} *//* end_addtogroup netstandby_msg_functions */
 
 #endif /* __NETSTANDBY_USER_API_H__ */
