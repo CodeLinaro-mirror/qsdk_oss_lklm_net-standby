@@ -67,7 +67,7 @@ struct netstandby_daemon_state_machine {
 	uint8_t exit_flags;		/* Flags to track exit state at SS level */
 	struct netstandby_all_subsystem_states subsystem;	/* Tracks the time stamps at SS level */
 	struct netstandby_system_time_stamps netstandby_daemon_ts;	/* Tracks the time stamp at daemon level */
-	struct netstandby_nl_status_info netstandby_daemon_status;		/* Structure containing the status of all SS */
+	struct netstandby_nl_system_info netstandby_daemon_status;		/* Structure containing the status of all SS */
 };
 
 char netstandby_daemon_name[DAEMON_MAX] = "net_standby";

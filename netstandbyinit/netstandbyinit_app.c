@@ -96,6 +96,7 @@ static int netstandbyinit_app_stop(struct netstandbyinit_param *param, struct ne
  */
 static int netstandbyinit_app_start(struct netstandbyinit_param *param, struct netstandbyinit_param_in *match)
 {
+	struct netstandby_rule rule = {0};
 	enum netstandby_cmd_status status;
 	struct netstandbyinit_param *sub_params;
 	bool event_callback = false;
@@ -114,9 +115,9 @@ static int netstandbyinit_app_start(struct netstandbyinit_param *param, struct n
 
 	netstandbyinit_log_info("Event callback is %d\n", event_callback);
 	if (event_callback) {
-		status = netstandby_start(&netstandbyinit_callback);
+		status = netstandby_start(&rule, &netstandbyinit_callback);
 	} else {
-		status = netstandby_start(NULL);
+		status = netstandby_start(&rule, NULL);
 	}
 
 	if (status != NETSTANDBY_CMD_STATUS_SUCCESS) {
