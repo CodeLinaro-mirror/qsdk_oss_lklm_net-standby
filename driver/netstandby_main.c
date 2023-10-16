@@ -266,7 +266,7 @@ void netstandby_exit_completion_event(void *app_data, struct netstandby_event_co
 /*
  * netstandby_deinit_msg_send()
  */
-enum netstandby_ret netstandby_deinit_msg_send(struct netstandby_nl_msg *nl_msg)
+enum netstandby_nl_ret netstandby_deinit_msg_send(struct netstandby_nl_msg *nl_msg)
 {
 	struct netstandby_gbl_ctx *gbl_ctx = &gbl_netstandby_ctx;
 	struct netstandby_system_info *info;
@@ -275,20 +275,20 @@ enum netstandby_ret netstandby_deinit_msg_send(struct netstandby_nl_msg *nl_msg)
 
 	if (!info->nl_sock) {
 		netstandby_warn(KERN_ERR "Sock is not present\n");
-		return NETSTANDBY_RET_SOCK_FAIL;
+		return NETSTANDBY_NL_RET_FAIL;
 	}
 
 	netlink_kernel_release(info->nl_sock);
 	info->nl_sock = NULL;
 
-	nl_msg->ret = NETSTANDBY_RET_SUCCESS;
-	return NETSTANDBY_RET_SUCCESS;
+	nl_msg->ret = NETSTANDBY_NL_RET_SUCCESS;
+	return NETSTANDBY_NL_RET_SUCCESS;
 }
 
 /*
  * netstandby_init_msg_send()
  */
-enum netstandby_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg)
+enum netstandby_nl_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg)
 {
 	struct netstandby_rule *rule = &nl_msg->rule;
 	struct netstandby_gbl_ctx *gbl_ctx = &gbl_netstandby_ctx;
@@ -301,7 +301,7 @@ enum netstandby_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg)
 	nl_sock = netlink_kernel_create(&init_net, NETLINK_USER, &cfg);
 	if (!nl_sock) {
 		netstandby_warn(KERN_ERR "Failed to create netlink socket\n");
-		return NETSTANDBY_RET_SOCK_FAIL;
+		return NETSTANDBY_NL_RET_FAIL;
 	}
 
 	/*
@@ -321,7 +321,7 @@ enum netstandby_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg)
 			status = nss_dp_get_and_register_cb(&info->init_info);
 			if (status != NETSTANDBY_SUCCESS) {
 				netstandby_warn("NSS network callback register callback failed\n");
-				return NETSTANDBY_RET_FAIL;
+				return NETSTANDBY_NL_RET_FAIL;
 			}
 
 			break;
@@ -338,7 +338,7 @@ enum netstandby_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg)
 			status = netstandby_wifi_get_and_register_cb(&info->init_info);
 			if (status != NETSTANDBY_SUCCESS) {
 				netstandby_warn("WIFI network callback register callback failed\n");
-				return NETSTANDBY_RET_FAIL;
+				return NETSTANDBY_NL_RET_FAIL;
 			}
 
 			break;
@@ -355,24 +355,25 @@ enum netstandby_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg)
 			status = netstandby_platform_get_and_register_cb(&info->init_info);
 			if (status != NETSTANDBY_SUCCESS) {
 				netstandby_warn("Platform callback register callback failed\n");
-				return NETSTANDBY_RET_FAIL;
+				return NETSTANDBY_NL_RET_FAIL;
 			}
 
 			break;
 
 		default:
-			return NETSTANDBY_RET_FAIL;
+			netstandby_warn("Init failed for netstandby: %p\n", gbl_ctx);
+			return NETSTANDBY_NL_RET_FAIL;
 		}
 	}
 
-	nl_msg->ret = NETSTANDBY_RET_SUCCESS;
-	return NETSTANDBY_RET_SUCCESS;
+	nl_msg->ret = NETSTANDBY_NL_RET_SUCCESS;
+	return NETSTANDBY_NL_RET_SUCCESS;
 }
 
 /*
  * netstandby_enter_msg_send()
  */
-enum netstandby_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_msg)
+enum netstandby_nl_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_msg)
 {
 	struct netstandby_rule *rule = &nl_msg->rule;
 	struct netstandby_enter_msg *msg = &rule->msg.enter;
@@ -406,7 +407,8 @@ enum netstandby_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_msg)
 				break;
 
 			case NETSTANDBY_IFACE_TYPE_MAX:
-				return NETSTANDBY_RET_FAIL;
+				netstandby_warn("Enter failed due to invalid interface for type: %d\n", type);
+				return NETSTANDBY_NL_RET_FAIL;
 			}
 		}
 
@@ -420,28 +422,28 @@ enum netstandby_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_msg)
 		/*
 		 * For Miami Manhattan, we need to pass the user passed ID
 		 */
-		if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_PORT_ID) == NETSTANDBY_ENTER_NSS_FLAG_PORT_ID) {
-			info->enter_info.nss_info.port_id = msg->nss_info.port_id;
+		if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_ID) == NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_ID) {
+			info->enter_info.nss_info.port_id = msg->nss_info.switch_port_id;
 			info->enter_info.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_VALID_PORT_IDX;
-		} else if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_PORT_ALL) == NETSTANDBY_ENTER_NSS_FLAG_PORT_ALL) {
+		} else if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_ALL) == NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_ALL) {
 			info->enter_info.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_VALID_PORT_ALL;
-		} else if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_PORT_NONE) == NETSTANDBY_ENTER_NSS_FLAG_PORT_NONE) {
+		} else if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_NONE) == NETSTANDBY_ENTER_NSS_FLAG_SWITCH_PORT_NONE) {
 			info->enter_info.nss_info.flags |= NETSTANDBY_ENTER_NSS_FLAG_VALID_PORT_NONE;
 		}
 
 		/* Add default ACL rule if acl_rule is not provided by the user */
 		for (i = 0; i < info->enter_info.iface_cnt; i++) {
-			if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_DEFAULT) == NETSTANDBY_ENTER_NSS_FLAG_DEFAULT) {
+			if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_ACL_DEFAULT) == NETSTANDBY_ENTER_NSS_FLAG_ACL_DEFAULT) {
 				if (netstandby_acl_rule_create(&msg->trigger_rule, info->enter_info.dev[i], true)) {
-					return NETSTANDBY_RET_ENTER_MSG_DEFAULT_ACL_ERROR;
+					return NETSTANDBY_NL_RET_FAIL;
 				}
 			} else if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_ACL_ID) == NETSTANDBY_ENTER_NSS_FLAG_ACL_ID) {
 				if (netstandby_acl_register(msg->nss_info.acl_id)) {
-					return NETSTANDBY_RET_ENTER_MSG_ACL_ID_ERROR;
+					return NETSTANDBY_NL_RET_FAIL;
 				}
 			} else if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_ACL_TUPLE) == NETSTANDBY_ENTER_NSS_FLAG_ACL_TUPLE) {
 				if (netstandby_acl_rule_create(&msg->trigger_rule, info->enter_info.dev[i], false)) {
-					return NETSTANDBY_RET_ENTER_MSG_ACL_TUPLE_ERROR;
+					return NETSTANDBY_NL_RET_FAIL;
 				}
 			}
 		}
@@ -454,8 +456,8 @@ enum netstandby_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_msg)
 	if (info->init_info.enter_cb) {
 		if (info->init_info.enter_cb(info->init_info.app_data, &info->enter_info)) {
 			netstandby_warn("%p: Entry standby failed for subsystem (%d)\n", gbl_ctx, nl_msg->type);
-			nl_msg->ret = NETSTANDBY_RET_FAIL;
-			return NETSTANDBY_RET_FAIL;
+			nl_msg->ret = NETSTANDBY_NL_RET_FAIL;
+			return NETSTANDBY_NL_RET_FAIL;
 		}
 	}
 
@@ -467,14 +469,14 @@ enum netstandby_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_msg)
 		netstandby_send_completion_response(NETSTANDBY_NOTIF_ENTER_COMPLETE, nl_msg->type);
 	}
 
-	nl_msg->ret = NETSTANDBY_RET_SUCCESS;
-	return NETSTANDBY_RET_SUCCESS;
+	nl_msg->ret = NETSTANDBY_NL_RET_SUCCESS;
+	return NETSTANDBY_NL_RET_SUCCESS;
 }
 
 /*
  * netstandby_exit_msg_send()
  */
-enum netstandby_ret netstandby_exit_msg_send(struct netstandby_nl_msg *nl_msg)
+enum netstandby_nl_ret netstandby_exit_msg_send(struct netstandby_nl_msg *nl_msg)
 {
 	struct netstandby_gbl_ctx *gbl_ctx = &gbl_netstandby_ctx;
 	struct netstandby_system_info *info = &gbl_ctx->info[nl_msg->type];
@@ -506,8 +508,8 @@ enum netstandby_ret netstandby_exit_msg_send(struct netstandby_nl_msg *nl_msg)
 
 		if (info->init_info.exit_cb(info->init_info.app_data, &exit_info)) {
 			netstandby_warn("%p: Exit standby failed for subsystem (%d)\n", gbl_ctx, nl_msg->type);
-			nl_msg->ret = NETSTANDBY_RET_FAIL;
-			return NETSTANDBY_RET_FAIL;
+			nl_msg->ret = NETSTANDBY_NL_RET_FAIL;
+			return NETSTANDBY_NL_RET_FAIL;
 		}
 	}
 
@@ -517,6 +519,6 @@ enum netstandby_ret netstandby_exit_msg_send(struct netstandby_nl_msg *nl_msg)
 		netstandby_send_completion_response(NETSTANDBY_NOTIF_EXIT_COMPLETE, nl_msg->type);
 	}
 
-	nl_msg->ret = NETSTANDBY_RET_SUCCESS;
-	return NETSTANDBY_RET_SUCCESS;
+	nl_msg->ret = NETSTANDBY_NL_RET_SUCCESS;
+	return NETSTANDBY_NL_RET_SUCCESS;
 }

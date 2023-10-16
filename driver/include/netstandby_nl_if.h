@@ -44,6 +44,15 @@ typedef uint32_t netstandby_ptr_t;
 struct netstandby_rule;
 
 /*
+ * netstandby_nl_ret()
+ *	NL return status
+ */
+enum netstandby_nl_ret {
+	NETSTANDBY_NL_RET_SUCCESS = 0,                  /**< Success */
+	NETSTANDBY_NL_RET_FAIL,                         /**< Message Failed */
+};
+
+/*
  * netstandby_nl_user_message_types
  */
 enum netstandby_nl_msg_type {
@@ -116,7 +125,7 @@ enum netstandby_nl_system_state {
 /*
  * netstandby_nl_avg_time
  */
-struct netstandby_nl_avg_time_and_status {
+struct netstandby_nl_status_info {
 	int num_enter;                          /**< Number of times system entered netstandby mode */
 	int num_exit;                           /**< Number of times system exited netstandby mode */
 	int num_exit_retry;			/**< Number of times exit retried for SS */
@@ -128,18 +137,18 @@ struct netstandby_nl_avg_time_and_status {
 /*
  * netstandby_avg_time_subsystem
  */
-struct netstandby_nl_avg_time_subsystem {
-	struct netstandby_nl_avg_time_and_status wifi_system;	/**< Stats structure for wifi SS */
-	struct netstandby_nl_avg_time_and_status nss_system;	/**< Stats structure for NSS SS */
-	struct netstandby_nl_avg_time_and_status bsp_system;	/**< Stats structure for BSP SS */
+struct netstandby_nl_subsystem_info {
+	struct netstandby_nl_status_info wifi_system;	/**< Stats structure for wifi SS */
+	struct netstandby_nl_status_info nss_system;	/**< Stats structure for NSS SS */
+	struct netstandby_nl_status_info bsp_system;	/**< Stats structure for BSP SS */
 };
 
 /*
  * netstandby_status
  */
-struct netstandby_nl_status_info {
-	struct netstandby_nl_avg_time_and_status netstandby_system;        /**< Status at system level */
-	struct netstandby_nl_avg_time_subsystem netstandby_subsystem;      /**< Status at sub system level */
+struct netstandby_nl_system_info {
+	struct netstandby_nl_status_info system_info;        /**< Status at system level */
+	struct netstandby_nl_subsystem_info subsystem_info;      /**< Status at sub system level */
 	pid_t status_process_pid;	/** < PID of the process which requested the status */
 };
 
@@ -152,7 +161,7 @@ struct netstandby_nl_msg_info {
 	union {
 		struct netstandby_rule rule;		/**< Rule structure to be used from CLI to daemon */
 		struct netstandby_nl_event_param param;	/**< Param structure to be passed from kernel to daemon */
-		struct netstandby_nl_status_info netstandby_status; /**< Status structure at daemon level */
+		struct netstandby_nl_system_info netstandby_status; /**< Status structure at daemon level */
 	} ns_msg;
 };
 
