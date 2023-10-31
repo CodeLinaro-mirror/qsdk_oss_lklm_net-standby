@@ -85,8 +85,13 @@ static inline enum netstandby_iface_type netstandby_get_dev_type(char *name, str
 		dev_put(dev);
 		return NETSTANDBY_IFACE_TYPE_NSS;
 	} else if (dev->ieee80211_ptr) {
+#if defined(NETSTANDBY_WIFI_SS_ENABLE)
 		dev_put(dev);
 		return NETSTANDBY_IFACE_TYPE_WIFI;
+#else
+		/* For open profile, wifi is not supported */
+		return NETSTANDBY_IFACE_TYPE_UNSUPPORTED;
+#endif
 	}
 
 	dev_put(dev);
@@ -308,8 +313,7 @@ enum netstandby_nl_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg
 	 * Register and exchange standby callbacks with NSS, Wi-Fi and platform drivers
 	 */
 	for (i = 0; i < NETSTANDBY_SUBSYSTEM_TYPE_MAX; i++) {
-		switch (i) {
-		case NETSTANDBY_IFACE_TYPE_NSS:
+		if (i == NETSTANDBY_IFACE_TYPE_NSS) {
 			info = &gbl_ctx->info[NETSTANDBY_SUBSYSTEM_TYPE_NSS];
 
 			info->init_info.enter_cmp_cb = netstandby_enter_completion_event;
@@ -324,9 +328,9 @@ enum netstandby_nl_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg
 				return NETSTANDBY_NL_RET_FAIL;
 			}
 
-			break;
-
-		case NETSTANDBY_IFACE_TYPE_WIFI:
+		}
+#if defined(NETSTANDBY_WIFI_SS_ENABLE)
+		else if (i == NETSTANDBY_IFACE_TYPE_WIFI) {
 			info = &gbl_ctx->info[NETSTANDBY_SUBSYSTEM_TYPE_WIFI];
 			info->init_info.enter_cmp_cb = netstandby_enter_completion_event;
 			info->init_info.exit_cmp_cb = netstandby_exit_completion_event;
@@ -340,10 +344,10 @@ enum netstandby_nl_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg
 				netstandby_warn("WIFI network callback register callback failed\n");
 				return NETSTANDBY_NL_RET_FAIL;
 			}
+		}
+#endif
 
-			break;
-
-		case NETSTANDBY_IFACE_TYPE_PLATFORM:
+		else if (i == NETSTANDBY_IFACE_TYPE_PLATFORM) {
 			info = &gbl_ctx->info[NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM];
 			info->init_info.enter_cmp_cb = netstandby_enter_completion_event;
 			info->init_info.exit_cmp_cb = netstandby_exit_completion_event;
@@ -357,12 +361,6 @@ enum netstandby_nl_ret netstandby_init_msg_send(struct netstandby_nl_msg *nl_msg
 				netstandby_warn("Platform callback register callback failed\n");
 				return NETSTANDBY_NL_RET_FAIL;
 			}
-
-			break;
-
-		default:
-			netstandby_warn("Init failed for netstandby: %p\n", gbl_ctx);
-			return NETSTANDBY_NL_RET_FAIL;
 		}
 	}
 
@@ -397,16 +395,18 @@ enum netstandby_nl_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_ms
 				info->enter_info.iface_cnt++;
 				break;
 
+#if defined(NETSTANDBY_WIFI_SS_ENABLE)
 			case NETSTANDBY_IFACE_TYPE_WIFI:
 				info = &gbl_ctx->info[NETSTANDBY_SUBSYSTEM_TYPE_WIFI];
 				info->enter_info.dev[i] = return_dev;
 				info->enter_info.iface_cnt++;
 				break;
-
+#endif
 			case NETSTANDBY_IFACE_TYPE_PLATFORM:
 				break;
 
 			case NETSTANDBY_IFACE_TYPE_MAX:
+			case NETSTANDBY_IFACE_TYPE_UNSUPPORTED:
 				netstandby_warn("Enter failed due to invalid interface for type: %d\n", type);
 				return NETSTANDBY_NL_RET_FAIL;
 			}
@@ -447,9 +447,13 @@ enum netstandby_nl_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_ms
 				}
 			}
 		}
-	} else if (nl_msg->type == NETSTANDBY_SUBSYSTEM_TYPE_WIFI) {
+	}
+#if defined(NETSTANDBY_WIFI_SS_ENABLE)
+	else if (nl_msg->type == NETSTANDBY_SUBSYSTEM_TYPE_WIFI) {
 		info = &gbl_ctx->info[NETSTANDBY_SUBSYSTEM_TYPE_WIFI];
-	} else if (nl_msg->type == NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM) {
+	}
+#endif
+	else if (nl_msg->type == NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM) {
 		info = &gbl_ctx->info[NETSTANDBY_SUBSYSTEM_TYPE_PLATFORM];
 	}
 
