@@ -90,7 +90,7 @@ struct netstandby_nl_event_param {
  * netstandby_nl_event_type
  */
 enum netstandby_nl_event_type {
-	NETSTANDBY_NL_CLI_EVENT_ENTER = 0,			/**< Enter Event type */
+	NETSTANDBY_NL_CLI_EVENT_ENTER = 0,		/**< Enter Event type */
 	NETSTANDBY_NL_CLI_EVENT_EXIT,			/**< Exit Event type */
 	NETSTANDBY_NL_KERNEL_EVENT,			/**< Event from Kernel to Userspace */
 	NETSTANDBY_NL_CLI_EVENT_STATUS_REQUEST,		/**< Request for system status */
@@ -150,6 +150,9 @@ struct netstandby_nl_system_info {
 	struct netstandby_nl_status_info system_info;        /**< Status at system level */
 	struct netstandby_nl_subsystem_info subsystem_info;      /**< Status at sub system level */
 	pid_t status_process_pid;	/** < PID of the process which requested the status */
+
+	/* TODO: Move this to 'netstandby_nl_msg_info' towards the end, marking it separately as a response section */
+	enum netstandby_nl_ret status;	/** < PASS/FAIL status */
 };
 
 /*
@@ -163,6 +166,7 @@ struct netstandby_nl_msg_info {
 		struct netstandby_nl_event_param param;	/**< Param structure to be passed from kernel to daemon */
 		struct netstandby_nl_system_info netstandby_status; /**< Status structure at daemon level */
 	} ns_msg;
+	pid_t resp_pid;	/** < PID of the process which started the call */
 };
 
 /**
