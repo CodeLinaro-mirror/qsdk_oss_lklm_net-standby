@@ -98,6 +98,7 @@ struct netstandby_system_info {
 	 */
 	int acl_id;
 	bool is_acl_valid;
+	bool acl_id_register;
 	struct sock *nl_sock;
 	pid_t pid;
 	netstandby_ptr_t sock_data;

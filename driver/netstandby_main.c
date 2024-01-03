@@ -418,6 +418,7 @@ enum netstandby_nl_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_ms
 	if (nl_msg->type == NETSTANDBY_SUBSYSTEM_TYPE_NSS) {
 		info = &gbl_ctx->info[nl_msg->type];
 		info->is_acl_valid = false;
+		info->acl_id_register = false;
 
 		/*
 		 * For Miami Manhattan, we need to pass the user passed ID
@@ -441,6 +442,10 @@ enum netstandby_nl_ret netstandby_enter_msg_send(struct netstandby_nl_msg *nl_ms
 				if (netstandby_acl_register(msg->nss_info.acl_id)) {
 					return NETSTANDBY_NL_RET_FAIL;
 				}
+
+				info->acl_id_register = true;
+				info->is_acl_valid = true;
+				info->acl_id = msg->nss_info.acl_id;
 			} else if ((msg->nss_info.flags & NETSTANDBY_ENTER_NSS_FLAG_ACL_TUPLE) == NETSTANDBY_ENTER_NSS_FLAG_ACL_TUPLE) {
 				if (netstandby_acl_rule_create(&msg->trigger_rule, info->enter_info.dev[i], false)) {
 					return NETSTANDBY_NL_RET_FAIL;
@@ -500,7 +505,11 @@ enum netstandby_nl_ret netstandby_exit_msg_send(struct netstandby_nl_msg *nl_msg
 			 * Remove the wake up trigger if configured on the ethernet interface
 			 */
 			if (info->is_acl_valid) {
-				netstandby_acl_rule_destroy(info->acl_id);
+				if (info->acl_id_register) {
+					netstandby_acl_unregister(info->acl_id);
+				} else {
+					netstandby_acl_rule_destroy(info->acl_id);
+				}
 			}
 
 			gbl_ctx->iface_configured = false;
