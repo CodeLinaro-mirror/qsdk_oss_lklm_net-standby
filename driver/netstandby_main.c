@@ -147,6 +147,12 @@ void netstandby_trigger_completion_event(void *app_data, struct netstandby_trigg
 	int msg_size;
 	unsigned char *new_addr;
 
+	if (!info->nl_sock) {
+		netstandby_info_always("RM is stopped and so, trigger exit is not possible.\n"
+				       "Reboot is the only option to exit standby mode\n");
+		return;
+	}
+
 	ns_msg_info = kzalloc(sizeof(struct netstandby_nl_msg_info), GFP_KERNEL);
 	if (!ns_msg_info) {
 		netstandby_warn(KERN_ERR "Failed to allocate ns_msg_info\n");
