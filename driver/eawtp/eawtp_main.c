@@ -37,9 +37,7 @@ int eawtp_ntfy_active_ports(void *app_data, struct eawtp_port_info *pinfo)
 		return -1;
 	}
 
-#if 0
 	eawtp_info.ntfy_port_status_to_wifi_cb(app_data, pinfo);
-#endif
 	return 0;
 }
 
@@ -52,9 +50,7 @@ static int __init eawtp_module_init(void)
 	eawtp_info.get_active_ports_cb = eawtp_get_active_ports;
 	eawtp_info.ntfy_active_ports_cb = eawtp_ntfy_active_ports;
 	eawtp_nss_get_and_register_cb(&eawtp_info);
-#if 0
 	eawtp_wifi_get_and_register_cb(&eawtp_info);
-#endif
 	if (eawtp_info.port_link_notify_register_cb) {
 		eawtp_info.port_link_notify_register_cb(&eawtp_info);
 	}
@@ -73,9 +69,7 @@ static void __exit eawtp_module_exit(void)
 	}
 
 	eawtp_nss_unregister_cb();
-#if 0
 	eawtp_wifi_unregister_cb();
-#endif
 	eawtp_info.get_active_ports_cb = NULL;
 	eawtp_info.ntfy_active_ports_cb = NULL;
 	eawtp_info.get_nss_active_port_cnt_cb = NULL;
